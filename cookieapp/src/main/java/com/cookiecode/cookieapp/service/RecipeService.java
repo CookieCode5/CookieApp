@@ -16,6 +16,7 @@ import com.cookiecode.cookieapp.repository.IngredientRepository;
 import com.cookiecode.cookieapp.repository.RecipeRepository;
 import com.cookiecode.cookieapp.repository.UserRepository;
 import com.cookiecode.cookieapp.repository.UtensilRepository;
+import com.cookiecode.cookieapp.repository.WorkshopRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,17 +40,20 @@ public class RecipeService {
     private final IngredientRepository ingredientRepository;
     private final UtensilRepository utensilRepository;
     private final PriceService priceService;
+    private final WorkshopRepository workshopRepository;
 
     public RecipeService(RecipeRepository recipeRepository,
                          UserRepository userRepository,
                          IngredientRepository ingredientRepository,
                          UtensilRepository utensilRepository,
-                         PriceService priceService) {
+                         PriceService priceService,
+                         WorkshopRepository workshopRepository) {
         this.recipeRepository = recipeRepository;
         this.userRepository = userRepository;
         this.ingredientRepository = ingredientRepository;
         this.utensilRepository = utensilRepository;
         this.priceService = priceService;
+        this.workshopRepository = workshopRepository;
     }
 
     // ------------------------------------------------------------------
@@ -140,6 +144,8 @@ public class RecipeService {
         Recipe recipe = findById(id);
         // A recipe that someone saved as a favorite must first leave their favorites (N-N join table)
         recipe.getUsers().forEach(user -> user.getFavorites().remove(recipe));
+        // Workshops reference the recipe without cascade: remove them first or the FK blocks the delete
+        workshopRepository.deleteByRecipeId(id);
         recipeRepository.delete(recipe);
     }
 
