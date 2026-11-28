@@ -189,6 +189,7 @@ public class DataSeeder implements CommandLineRunner {
         // 1. Cake
         Recipe r1 = recipe(a, "Moist Lemon Cake", "The classic afternoon treat, scented with fresh zest.",
                 Difficulty.EASY, 6, 15, 35, true, false, false);
+        r1.setImageUrl("/images/recipes/moist_lemon_cake.jpeg");
         line(r1, "Flour", 250, Unit.G, false);
         line(r1, "Sugar", 150, Unit.G, false);
         line(r1, "Eggs", 3, Unit.PIECE, false);
@@ -237,6 +238,7 @@ public class DataSeeder implements CommandLineRunner {
         // 4. Strawberry tart
         Recipe r4 = recipe(a, "Strawberry Mascarpone Tart", "Light cream and fresh strawberries.",
                 Difficulty.MEDIUM, 8, 40, 25, true, false, false);
+        r4.setImageUrl("/images/recipes/strawberry_mascarpone_tart.jpeg");
         line(r4, "Shortcrust dough", 1, Unit.PIECE, false);
         line(r4, "Mascarpone", 250, Unit.G, false);
         line(r4, "Strawberries", 400, Unit.G, false);
@@ -267,6 +269,7 @@ public class DataSeeder implements CommandLineRunner {
         // 6. Vegan banana bread
         Recipe r6 = recipe(a, "Vegan Banana Bread", "No eggs and no dairy.",
                 Difficulty.EASY, 6, 10, 40, true, true, false);
+        r6.setImageUrl("/images/recipes/banana_bread.jpeg");
         line(r6, "Bananas", 3, Unit.PIECE, false);
         line(r6, "Flour", 200, Unit.G, false);
         line(r6, "Sugar", 80, Unit.G, false);
@@ -282,6 +285,7 @@ public class DataSeeder implements CommandLineRunner {
         // 7. Croissants (premium)
         Recipe r7 = recipe(a, "Butter Croissants", "Flaky bakery-style viennoiserie.",
                 Difficulty.HARD, 8, 90, 20, true, false, true);
+        r7.setImageUrl("/images/recipes/butter_croissant.jpeg");
         line(r7, "Flour", 500, Unit.G, false);
         line(r7, "Sugar", 60, Unit.G, false);
         line(r7, "Salt", 10, Unit.G, false);
@@ -299,6 +303,7 @@ public class DataSeeder implements CommandLineRunner {
         // 8. Raspberry bavarois (gelatin -> not vegetarian)
         Recipe r8 = recipe(a, "Raspberry Bavarois", "Light and tangy chilled dessert.",
                 Difficulty.MEDIUM, 8, 40, 0, false, false, false);
+        r8.setImageUrl("/images/recipes/raspberry_bavarian_cake.jpeg");
         line(r8, "Frozen raspberries", 300, Unit.G, false);
         line(r8, "Heavy cream", 300, Unit.ML, false);
         line(r8, "Sugar", 80, Unit.G, false);
