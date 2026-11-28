@@ -3,6 +3,7 @@ package com.cookiecode.cookieapp.config;   // adapt to your package
 import com.cookiecode.cookieapp.model.*;
 import com.cookiecode.cookieapp.repository.*;
 import com.cookiecode.cookieapp.model.enums.*;
+import com.cookiecode.cookieapp.service.ReviewService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
@@ -26,6 +27,7 @@ public class DataSeeder implements CommandLineRunner {
     private final AllergenRepository allergens;
     private final WorkshopRepository workshops;
     private final UserRepository users;
+    private final ReviewService reviewService;
 
     private final Map<String, Ingredient> ing = new HashMap<>();
     private final Map<String, Utensil> ut = new HashMap<>();
@@ -33,13 +35,15 @@ public class DataSeeder implements CommandLineRunner {
 
     public DataSeeder(RecipeRepository recipes, IngredientRepository ingredients,
                       UtensilRepository utensils, AllergenRepository allergens,
-                      WorkshopRepository workshops, UserRepository users) {
+                      WorkshopRepository workshops, UserRepository users,
+                      ReviewService reviewService) {
         this.recipes = recipes;
         this.ingredients = ingredients;
         this.utensils = utensils;
         this.allergens = allergens;
         this.workshops = workshops;
         this.users = users;
+        this.reviewService = reviewService;
     }
 
     @Override
@@ -55,6 +59,7 @@ public class DataSeeder implements CommandLineRunner {
         seedUtensils();
         seedRecipes(author);
         seedWorkshops(author);
+        seedReviews();
     }
 
     // ================= Allergens =================
@@ -365,6 +370,25 @@ public class DataSeeder implements CommandLineRunner {
         List<Recipe> all = recipes.findAll();
         workshops.save(workshop(organizer, all.get(6), "Croissants à plusieurs"));
         workshops.save(workshop(organizer, all.get(3), "Tarte aux fraises entre amis"));
+    }
+
+    // ================= Reviews (fills the "Top de la semaine") =================
+    // Through ReviewService.rate so averageRating and reviewCount are recomputed (RG-A2)
+    private void seedReviews() {
+        Long premium = users.findByEmail("premium@mail.com").orElseThrow().getId();
+        Long admin = users.findByEmail("admin@mail.com").orElseThrow().getId();
+        List<Recipe> all = recipes.findAll();
+
+        reviewService.rate(premium, all.get(0).getId(), 5, "Moelleux et bien citronné, un délice.");
+        reviewService.rate(admin, all.get(0).getId(), 4, "Très bon, un peu sucré à mon goût.");
+        reviewService.rate(premium, all.get(1).getId(), 4, "Simple et efficace.");
+        reviewService.rate(admin, all.get(1).getId(), 3, "Correct, j'ajouterais plus de pépites.");
+        reviewService.rate(premium, all.get(2).getId(), 5, "Toute la famille a adoré !");
+        reviewService.rate(admin, all.get(2).getId(), 5, "Parfait, je la refais ce week-end.");
+        reviewService.rate(premium, all.get(4).getId(), 3, "Bonne base, cuisson un peu longue.");
+        reviewService.rate(admin, all.get(5).getId(), 4, "Recette claire, résultat réussi.");
+        reviewService.rate(premium, all.get(8).getId(), 5, "Le meilleur tiramisu que j'ai fait.");
+        reviewService.rate(admin, all.get(8).getId(), 4, "Bien crémeux, à préparer la veille.");
     }
 
     private Workshop workshop(User organizer, Recipe recipe, String title) {

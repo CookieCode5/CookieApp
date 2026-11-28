@@ -73,6 +73,7 @@ import com.cookiecode.cookieapp.repository.UtensilRepository;
 import com.cookiecode.cookieapp.service.FileStorageService;
 import com.cookiecode.cookieapp.service.RecipeService;
 import com.cookiecode.cookieapp.service.ReviewService;
+import com.cookiecode.cookieapp.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -93,16 +94,19 @@ public class RecipeController {
     private final UtensilRepository utensilRepository;
     private final UserRepository userRepository;
     private final FileStorageService fileStorage;
+    private final UserService userService;
 
     public RecipeController(RecipeService recipeService, ReviewService reviewService,
                             IngredientRepository ingredientRepository, UtensilRepository utensilRepository,
-                            UserRepository userRepository, FileStorageService fileStorage) {
+                            UserRepository userRepository, FileStorageService fileStorage,
+                            UserService userService) {
         this.recipeService = recipeService;
         this.reviewService = reviewService;
         this.ingredientRepository = ingredientRepository;
         this.utensilRepository = utensilRepository;
         this.userRepository = userRepository;
         this.fileStorage = fileStorage;
+        this.userService = userService;
     }
 
     // ---------------- LIST + SEARCH (task 5) ----------------
@@ -140,6 +144,8 @@ public class RecipeController {
         model.addAttribute("canReview", me != null && !isAuthor);
         model.addAttribute("isAuthor", isAuthor);
         model.addAttribute("canEdit", me != null && (isAuthor || me.isAdmin()));
+        // Heart button: a visitor has no favorites
+        model.addAttribute("isFavorite", me != null && userService.isFavorite(userService.findById(me.getId()), id));
 
         int requested = servings != null ? servings : recipe.getBaseServings();
         model.addAttribute("servings", requested);
