@@ -4,10 +4,13 @@ import com.cookiecode.cookieapp.dto.PublicUser;
 import com.cookiecode.cookieapp.exception.BusinessException;
 import com.cookiecode.cookieapp.model.Subscription;
 import com.cookiecode.cookieapp.model.User;
+import com.cookiecode.cookieapp.model.enums.Unit;
+import com.cookiecode.cookieapp.service.PantryService;
 import com.cookiecode.cookieapp.service.SubscriptionService;
 import com.cookiecode.cookieapp.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +19,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
+import java.util.Map;
 import java.util.Set;
 
 // Every route here is protected by LoginInterceptor (/account/**, /offers/** and /recipes/*/favorite in WebConfig)
@@ -25,8 +30,16 @@ public class AccountController {
 
     private static final int PREMIUM_MONTHS = 1;
 
+    // Pantry items expiring within this many days are highlighted
+    private static final int EXPIRING_SOON_DAYS = 3;
+
+    private static final Map<Unit, String> UNIT_LABELS = Map.of(
+            Unit.G, "g", Unit.KG, "kg", Unit.ML, "ml", Unit.CL, "cl", Unit.L, "L",
+            Unit.PIECE, "pièce(s)", Unit.TEASPOON, "c. à café", Unit.TABLESPOON, "c. à soupe");
+
     private final UserService userService;
     private final SubscriptionService subscriptionService;
+    private final PantryService pantryService;
 
     @GetMapping("/account")
     public String account(Model model, HttpSession session) {
@@ -81,6 +94,40 @@ public class AccountController {
         }
         redirect.addFlashAttribute("success", "Recette retirée de vos favoris.");
         return "redirect:/account/recipes";
+    }
+
+    @GetMapping("/account/pantry")
+    public String pantry(Model model, HttpSession session) {
+        User user = currentUser(session);
+        addProfile(model, user, "pantry");
+        model.addAttribute("pantry", pantryService.myPantry(user));
+        model.addAttribute("ingredients", pantryService.allIngredients());
+        model.addAttribute("unitLabels", UNIT_LABELS);
+        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("soon", LocalDate.now().plusDays(EXPIRING_SOON_DAYS));
+        return "account";
+    }
+
+    // Quantity and date are optional: an empty field arrives as null
+    @PostMapping("/account/pantry")
+    public String addToPantry(@RequestParam(required = false) Long ingredientId,
+                              @RequestParam(required = false) Double quantity,
+                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate expirationDate,
+                              HttpSession session, RedirectAttributes redirect) {
+        try {
+            pantryService.addItem(currentUser(session), ingredientId, quantity, expirationDate);
+            redirect.addFlashAttribute("success", "Votre garde-manger est à jour.");
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/account/pantry";
+    }
+
+    @PostMapping("/account/pantry/{id}/delete")
+    public String removeFromPantry(@PathVariable Long id, HttpSession session, RedirectAttributes redirect) {
+        pantryService.removeItem(id, currentUser(session));
+        redirect.addFlashAttribute("success", "Ingrédient retiré de votre garde-manger.");
+        return "redirect:/account/pantry";
     }
 
     @GetMapping("/offers")

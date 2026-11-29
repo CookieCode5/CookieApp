@@ -1,9 +1,5 @@
 # Cookie App — Diagrammes UML
 
-Version 2 (13/11/2026) : tout le code est en anglais (classes, attributs, colonnes, énumérations, routes), seuls les textes affichés à l'écran restent en français.
-Elle reprend le diagramme de la branche `main` (`uml-cookie-app.md`) avec les corrections listées au paragraphe « Changements par rapport à la version de l'équipe ».
-GitHub affiche les schémas directement ; pour modifier avec aperçu, collez un bloc dans [mermaid.live](https://mermaid.live).
-
 | N° | Diagramme | Type |
 | --- | --- | --- |
 | 1 | Entités JPA et base de données | Classes |
@@ -146,7 +142,7 @@ class Workshop {
   organizer_id : BIGINT «FK»
   title : VARCHAR
   created_at : TIMESTAMP
-  invite_code : VARCHAR «UQ»
+  invite_code : VARCHAR «UK»
   +team() List~User~
   +maxTeamSize() int
   +isFull() boolean
@@ -250,39 +246,10 @@ class Aisle {
 | N-N | User ↔ Utensil (`utensils`) | `user_utensil` | Mon espace : mes équipements |
 | N-N | User ↔ Allergen (`allergies`) | `user_allergen` | Mon espace : mes allergies |
 | N-N | Ingredient ↔ Allergen (`allergens`) | `ingredient_allergen` | Admin : fiche ingrédient |
-| N-N | User ↔ Recipe (`favorites`) | `favorite` | Bouton cœur |
+| N-N | User ↔ Recipe (`favorites`) | `favorites` | Bouton cœur |
 | N-N | Workshop ↔ User (`participants`) | `workshop_participant` | Rejoindre par le lien d'invitation / quitter l'équipe |
 
 `RecipeIngredient` et `PantryItem` relient deux entités comme un N-N mais portent des données (quantité, unité) : ce sont des entités avec deux `@ManyToOne`, pas des `@ManyToMany`. Pour la grille, les vrais `@ManyToMany` sont les six de la fin du tableau.
-
-### Règles de gestion
-
-- **RG-U1** : `email` et `username` uniques ; mot de passe ≥ 8 caractères, stocké en BCrypt ; une `Subscription` `FREE` est créée à l'inscription.
-- **RG-R1** : seul l'auteur (ou un `ADMIN`) modifie ou supprime une recette.
-- **RG-A1** : un seul avis par couple (user, recipe) (`@UniqueConstraint`) ; un auteur ne note pas sa propre recette ; `rating` entre 1 et 5.
-- **RG-A2** : `average_rating` et `review_count` sont recalculés par `ReviewService` à chaque ajout, modification ou suppression d'avis.
-- **RG-F1** : une ligne est couverte si l'utilisateur a un `PantryItem` pour cet ingrédient (quantité vide = « j'en ai » ; quantité renseignée = il en faut assez, après `toBase`) ; une ligne `optional` ne compte pas.
-- **RG-F2** : score = lignes couvertes / lignes non optionnelles ; on garde score ≥ 0,7, sans allergène de l'utilisateur ni ustensile manquant non `common` ; tri par score puis coût du complément.
-- **RG-P1** : coût d'une ligne = `toBase(quantityFor(n)) × price_per_unit` (prix par unité de base de l'ingrédient) ; coût du complément = somme des lignes non couvertes.
-- **RG-S1** : `FREE` = 3 recherches Frigo par jour ; `PREMIUM` = illimité + recettes `premium`. Passage Premium simulé (pas de paiement).
-- **RG-W1** : on ne rejoint pas son propre atelier ni deux fois le même ; l'équipe (organisateur + participants) ne dépasse pas le nombre d'étapes de la recette.
-- **RG-W2** : les étapes sont réparties dans l'ordre de la recette ; chaque étape va au membre le moins chargé (en minutes) ; les étapes `parallelizable` consécutives forment un bloc fait en même temps ; temps à plusieurs = somme des étapes en séquence + plus longue part de chaque bloc parallèle.
-- **RG-W3** : un atelier est privé : seuls ses membres (organisateur + participants) le voient, les autres reçoivent une 404. On ne le rejoint que par son lien d'invitation (`invite_code`, UUID aléatoire), que seul l'organisateur voit et partage. Seul l'organisateur peut supprimer l'atelier.
-
-### Changements par rapport à la version de l'équipe
-
-| Version de l'équipe | Version 2 | Pourquoi |
-| --- | --- | --- |
-| Classes et énumérations en français (`Utilisateur`, `Recette`, `Difficulte`…), colonnes en anglais | Tout en anglais (`User`, `Recipe`, `Difficulty`…) | Demande du prof, et la branche `bdd` a déjà commencé en anglais (`User`, `Allergen`, `Subscription`) |
-| Table `utilisateur` | Entité `User` → `@Table(name = "users")` | `USER` est un mot réservé de H2 : sans ça, la table ne se crée pas |
-| `image : BLOB` | `image_url : VARCHAR` (fichier dans `uploads/`) | Des images dans H2 gonflent le fichier de base qui doit être dans Git |
-| `remaining_ai_credits` | `daily_searches` + `last_search_date` | Il n'y a pas d'IA dans le périmètre ; sans date, le quota ne se remettait jamais à zéro |
-| Pas de régime sur `Recette` | `vegetarian`, `vegan` | Filtres « Végétarien » et « Régime » de la maquette (accueil, liste, Frigo) |
-| `Etape` sans titre ni astuce | `title`, `tip` ajoutés | La fiche recette de la maquette affiche un titre et une « Astuce du Chef » par étape |
-| `StockIngredient` | `PantryItem` (même contenu, `quantity`, `unit` et `expiration_date` facultatifs) | Nom anglais ; l'écran Frigo coche des ingrédients sans quantité |
-| `Avis.date`, `Atelier.date` | `created_at` | `date` est un nom de type SQL, source d'erreurs |
-| Liens sans libellé | Libellés `author`, `favorites`, `participants`… | Deux liens User–Recipe et deux liens User–Workshop étaient indiscernables |
-| `Unite` sur la ligne et sur l'ingrédient, sans conversion | `Unit.toBase()` | Nécessaire au calcul du prix quand la recette dit « 200 G » et l'ingrédient est vendu au « KG » |
 
 ## 2. Diagramme de classes des services et DTO
 
@@ -322,8 +289,11 @@ classDiagram
         +topOfTheWeek(int n) List~Recipe~
     }
     class PantryService {
-        +setFromFridge(User, Set~Long~ ingredientIds)
-        +addItem(User, PantryItemForm)
+        +setFromFridge(User, Set~Long~ ingredientIds, Set~Long~ utensilIds)
+        +checkedIngredientIds(User) Set~Long~
+        +myPantry(User) List~PantryItem~
+        +allIngredients() List~Ingredient~
+        +addItem(User, Long ingredientId, Double quantity, LocalDate expirationDate) PantryItem
         +removeItem(Long itemId, User)
     }
     class SearchService {
@@ -442,7 +412,9 @@ classDiagram
         +GET /account
         +POST /account/allergies
         +POST /account/utensils
+        +GET /account/pantry
         +POST /account/pantry
+        +POST /account/pantry/id/delete
         +GET /account/recipes
         +POST /recipes/id/favorite
         +POST /account/favorites/id/remove
@@ -688,7 +660,7 @@ sequenceDiagram
         RR-->>SE: List de Recipe
         loop pour chaque recette
             SE->>SE: allergènes de la recette ∩ allergies exclues → écartée
-            SE->>SE: couverture de chaque ligne (RG-F1) et score (RG-F2)
+            SE->>SE: ingrédients couverts et score
             SE->>SE: ustensiles manquants
             SE->>PR: missingCost(recipe, pantry, servings)
             PR-->>SE: BigDecimal
@@ -721,13 +693,13 @@ sequenceDiagram
         RV->>RVR: findByAuthorAndRecipe(user, recipe)
         alt avis déjà existant
             RVR-->>RV: Review
-            RV->>RV: remplace rating et comment (RG-A1)
+            RV->>RV: remplace rating et comment
         else premier avis
             RVR-->>RV: vide
             RV->>RV: new Review(...)
         end
         RV->>RVR: save(review)
-        RV->>RV: refreshAverage(recipe) (RG-A2)
+        RV->>RV: refreshAverage(recipe)
         RV-->>C: Review
     end
     C-->>U: redirect:/recipes/{id} + message flash
@@ -745,13 +717,13 @@ sequenceDiagram
     U->>C: POST /workshops/join/{code}
     C->>WS: join(code, userId)
     WS->>WR: findByInviteCode(code)
-    alt code inconnu (RG-W3)
+    alt code inconnu
         WR-->>WS: vide
         WS-->>C: 404
         C-->>U: page 404
     else code valide
         WR-->>WS: Workshop
-        alt déjà membre, son propre atelier ou équipe complète (RG-W1)
+        alt déjà membre, son propre atelier ou équipe complète
             WS-->>C: BusinessException
             C-->>U: redirect:/workshops/join/{code} + message d'erreur
         else
