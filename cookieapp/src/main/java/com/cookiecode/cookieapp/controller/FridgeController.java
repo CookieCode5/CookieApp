@@ -30,6 +30,7 @@ import com.cookiecode.cookieapp.repository.UserRepository;
 import com.cookiecode.cookieapp.repository.UtensilRepository;
 import com.cookiecode.cookieapp.service.PantryService;
 import com.cookiecode.cookieapp.service.SearchService;
+import com.cookiecode.cookieapp.service.SubscriptionService;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -44,13 +45,15 @@ public class FridgeController {
     private final RecipeRepository recipeRepo;
     private final PantryService pantryService;
     private final SearchService searchService;
+    private final SubscriptionService subscriptionService;
     
 
     public FridgeController(IngredientRepository ingredientRepo, UtensilRepository utensilRepo,
                             AllergenRepository allergenRepo, UserRepository userRepo,
                             RecipeRepository recipeRepo,           
                             PantryService pantryService,
-                            SearchService searchService) {
+                            SearchService searchService,
+                            SubscriptionService subscriptionService) {
         this.ingredientRepo = ingredientRepo;
         this.utensilRepo = utensilRepo;
         this.allergenRepo = allergenRepo;
@@ -58,6 +61,7 @@ public class FridgeController {
         this.recipeRepo = recipeRepo;                              
         this.pantryService = pantryService;
         this.searchService = searchService;
+        this.subscriptionService = subscriptionService;
     }
 
     private static final Map<Aisle, String> AISLE_LABELS = Map.of(
@@ -126,6 +130,13 @@ public class FridgeController {
                         RedirectAttributes redirect) {
 
         User user = currentUser(session);
+
+        if (!subscriptionService.checkFridgeSearch(user)) {
+                redirect.addFlashAttribute("error",
+                        "Vous avez atteint la limite de 3 recherches par jour. Passez Premium pour des recherches illimitées !");
+                return "redirect:/offers";
+        }
+
         pantryService.setFromFridge(user,
                 ingredientIds == null ? Set.of() : ingredientIds,
                 utensilIds == null ? Set.of() : utensilIds);

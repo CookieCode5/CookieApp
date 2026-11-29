@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 
 @Component
@@ -26,6 +27,7 @@ public class DataSeeder implements CommandLineRunner {
     private final WorkshopRepository workshops;
     private final UserRepository users;
     private final ReviewService reviewService;
+    private final SubscriptionRepository subscriptions;
 
     private final Map<String, Ingredient> ing = new HashMap<>();
     private final Map<String, Utensil> ut = new HashMap<>();
@@ -34,6 +36,7 @@ public class DataSeeder implements CommandLineRunner {
     public DataSeeder(RecipeRepository recipes, IngredientRepository ingredients,
                       UtensilRepository utensils, AllergenRepository allergens,
                       WorkshopRepository workshops, UserRepository users,
+                      SubscriptionRepository subscriptions,
                       ReviewService reviewService) {
         this.recipes = recipes;
         this.ingredients = ingredients;
@@ -42,6 +45,7 @@ public class DataSeeder implements CommandLineRunner {
         this.workshops = workshops;
         this.users = users;
         this.reviewService = reviewService;
+        this.subscriptions = subscriptions;
     }
 
     @Override
@@ -442,5 +446,8 @@ public class DataSeeder implements CommandLineRunner {
 
         Subscription sub = new Subscription();
         sub.setUser(saved_users);
+        sub.setSubType(subType);
+        sub.setStart_date(LocalDate.now());
+        subscriptions.save(sub);
     }
 }
