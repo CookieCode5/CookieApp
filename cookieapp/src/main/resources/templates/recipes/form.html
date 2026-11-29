@@ -61,7 +61,7 @@
                         <label for="category" class="block text-xs font-semibold">Catégorie</label>
                         <select th:field="*{category}" id="category"
                                 class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2.5 focus:border-primary focus:outline-none">
-                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c.libelle}"></option>
+                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}"></option>
                         </select>
                     </div>
 
@@ -69,7 +69,7 @@
                         <label for="difficulty" class="block text-xs font-semibold">Difficulté</label>
                         <select th:field="*{difficulty}" id="difficulty"
                                 class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2.5 focus:border-primary focus:outline-none">
-                            <option th:each="d : ${difficulties}" th:value="${d}" th:text="${d.libelle}"></option>
+                            <option th:each="d : ${difficulties}" th:value="${d}" th:text="${d.label}"></option>
                         </select>
                     </div>
 
