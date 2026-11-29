@@ -24,7 +24,7 @@ public class PantryItem {
     private Long id;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "user_id") private User user;
     @ManyToOne @JoinColumn(name = "ingredient_id") private Ingredient ingredient;
-    private double quantity;
-    @Enumerated(EnumType.STRING) private Unit unit;
+    private Double quantity;                         // null = "I have it"
+    @Enumerated(EnumType.STRING) private Unit unit;  // nullable
     private LocalDate expirationDate;
 }
