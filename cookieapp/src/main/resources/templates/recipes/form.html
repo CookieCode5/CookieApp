@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head(${edition} ? 'Modifier la recette' : 'Créer une recette')}"></head>
+<head th:replace="~{fragments/head :: head(${editMode} ? 'Modifier la recette' : 'Créer une recette')}"></head>
 <body class="bg-sand font-sans text-dark">
 
 <header th:replace="~{fragments/header :: header('recettes')}"></header>
@@ -10,7 +10,7 @@
     <a th:href="@{/recipes}" class="text-sm text-primary hover:underline">← Retour aux recettes</a>
 
     <h1 class="mt-2 text-3xl font-extrabold"
-        th:text="${edition} ? 'Modifier la recette' : 'Créer une nouvelle recette'">
+        th:text="${editMode} ? 'Modifier la recette' : 'Créer une nouvelle recette'">
         Créer une nouvelle recette
     </h1>
     <p class="mt-2 text-dark/70">
@@ -19,7 +19,7 @@
 
     <div th:replace="~{fragments/flash :: flash}"></div>
 
-    <form th:action="${edition} ? @{/recipes/{id}/edit(id=${recipeForm.id})} : @{/recipes/new}"
+    <form th:action="${editMode} ? @{/recipes/{id}/edit(id=${recipeForm.id})} : @{/recipes/new}"
           th:object="${recipeForm}" method="post" enctype="multipart/form-data"
           id="recipeForm" class="mt-8 space-y-6">
 
@@ -340,7 +340,7 @@
     </form>
 
     <!-- Separate delete form (a form cannot be nested in another one) -->
-    <form th:if="${edition}" th:action="@{/recipes/{id}/delete(id=${recipeForm.id})}" method="post" id="deleteRecipeForm" class="mt-4 text-left">
+    <form th:if="${editMode}" th:action="@{/recipes/{id}/delete(id=${recipeForm.id})}" method="post" id="deleteRecipeForm" class="mt-4 text-left">
         <button type="submit" onclick="return confirm('Supprimer cette recette ? Cette action est définitive.');"
                 class="rounded-xl px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50">
             Supprimer la recette

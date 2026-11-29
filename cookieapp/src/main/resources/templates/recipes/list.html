@@ -10,8 +10,8 @@
         <div>
             <h1 class="text-3xl font-extrabold">Toutes les recettes</h1>
             <p class="mt-1 text-dark/70">
-                <span th:text="${nbRecettes}">0</span>
-                <span th:text="${nbRecettes > 1} ? 'recettes' : 'recette'">recettes</span>
+                <span th:text="${recipeCount}">0</span>
+                <span th:text="${recipeCount > 1} ? 'recettes' : 'recette'">recettes</span>
             </p>
         </div>
         <a th:href="@{/recipes/new}"
@@ -62,13 +62,13 @@
            th:text="${c.libelle}">Cake</a>
     </nav>
 
-    <p th:if="${#lists.isEmpty(recettes)}" class="mt-8 rounded-2xl bg-white p-8 text-center text-dark/70">
+    <p th:if="${#lists.isEmpty(recipes)}" class="mt-8 rounded-2xl bg-white p-8 text-center text-dark/70">
         Aucune recette ne correspond à votre recherche.
     </p>
 
-    <div th:unless="${#lists.isEmpty(recettes)}"
+    <div th:unless="${#lists.isEmpty(recipes)}"
          class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <th:block th:each="r : ${recettes}">
+        <th:block th:each="r : ${recipes}">
             <div th:replace="~{fragments/recipe-card :: carte(${r})}"></div>
         </th:block>
     </div>

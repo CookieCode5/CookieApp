@@ -55,22 +55,22 @@ public class RecipeController {
 
     // ---------------- LIST + SEARCH ----------------
     @GetMapping("/recipes")
-    public String liste(@RequestParam(required = false) String q,
+    public String list(@RequestParam(required = false) String q,
                         @RequestParam(required = false) Category category,
                         @RequestParam(required = false) Boolean vegetarian,
                         @RequestParam(required = false) Integer maxTime,
                         @RequestParam(required = false, defaultValue = "recent") String sort,
                         Model model) {
         List<Recipe> recipes = recipeService.search(q, category, vegetarian, maxTime, sort);
-        model.addAttribute("recettes", recipes);
-        model.addAttribute("nbRecettes", recipes.size());
+        model.addAttribute("recipes", recipes);
+        model.addAttribute("recipeCount", recipes.size());
         model.addAttribute("q", q);
         model.addAttribute("selectedCategory", category);
         model.addAttribute("vegetarian", vegetarian);
         model.addAttribute("maxTime", maxTime);
         model.addAttribute("sort", sort);
         model.addAttribute("categories", Category.values());
-        return "recipes/liste";
+        return "recipes/list";
     }
 
     // ---------------- DETAIL ----------------
@@ -221,9 +221,9 @@ public class RecipeController {
         return me != null && (me.isAdmin() || isAuthor(recipe, me));
     }
 
-    private String fillForm(Model model, RecipeForm form, boolean edition) {
+    private String fillForm(Model model, RecipeForm form, boolean editMode) {
         model.addAttribute("recipeForm", form);
-        model.addAttribute("edition", edition);
+        model.addAttribute("editMode", editMode);
         model.addAttribute("categories", Category.values());
         model.addAttribute("difficulties", Difficulty.values());
         model.addAttribute("units", Unit.values());
