@@ -72,6 +72,7 @@ public class Recipe {
     @ToString.Exclude
     private Set<User> users = new HashSet<>();
 
-   @Enumerated(EnumType.STRING) private Category category;
+   @Enumerated(EnumType.STRING) 
+   private Category category;
 
 }

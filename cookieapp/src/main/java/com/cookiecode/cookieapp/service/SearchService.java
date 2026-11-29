@@ -18,6 +18,7 @@ import com.cookiecode.cookieapp.model.Recipe;
 import com.cookiecode.cookieapp.model.RecipeIngredient;
 import com.cookiecode.cookieapp.model.User;
 import com.cookiecode.cookieapp.model.Utensil;
+import com.cookiecode.cookieapp.model.enums.Category;
 import com.cookiecode.cookieapp.model.enums.Unit;
 import com.cookiecode.cookieapp.repository.PantryItemRepository;
 import com.cookiecode.cookieapp.repository.RecipeRepository;
@@ -36,7 +37,7 @@ public class SearchService {
     /** All recipes ranked by score (best first). */
     @Transactional(readOnly = true)
     public List<FeasibilityResult> search(User user, int servings, Integer maxTime,
-                                        String diet, Set<Long> excludedAllergenIds) {
+                                        String diet, Category category, Set<Long> excludedAllergenIds) {
 
         boolean vegan = "VEGAN".equals(diet);
         boolean vegetarian = vegan || "VEGETARIAN".equals(diet);
@@ -45,18 +46,20 @@ public class SearchService {
         Map<Long, PantryItem> pantry = pantryRepo.findByUser(user).stream()
                 .collect(Collectors.toMap(p -> p.getIngredient().getId(), p -> p, (a, b) -> a));
 
-        return recipeRepo.findCandidates(maxTime, vegetarian, vegan).stream()
-                // 1. drop recipes touching an excluded allergen
-                .filter(r -> r.allergens().stream().noneMatch(a -> excluded.contains(a.getId())))
-                // 2. evaluate
-                .map(r -> evaluate(r, pantry, user.getUtensils(), servings))
-                // 3. keep score >= 0.7 and no missing non-common utensil
-                .filter(res -> res.score() >= 0.7)
-                .filter(res -> res.missingUtensils().stream().allMatch(Utensil::isCommon))
-                // 4. best score first, then cheapest complement
-                .sorted(Comparator.comparingDouble(FeasibilityResult::score).reversed()
-                        .thenComparing(FeasibilityResult::complementCost))
-                .toList();
+       return recipeRepo.findCandidates(maxTime, vegetarian, vegan).stream()
+            // 1. drop recipes touching an excluded allergen
+            .filter(r -> r.allergens().stream().noneMatch(a -> excluded.contains(a.getId())))
+            // 1b. category filter (null = all categories)
+            .filter(r -> category == null || r.getCategory() == category)
+            // 2. evaluate
+            .map(r -> evaluate(r, pantry, user.getUtensils(), servings))
+            // 3. keep score >= 0.7 and no missing non-common utensil
+            .filter(res -> res.score() >= 0.7)
+            .filter(res -> res.missingUtensils().stream().allMatch(Utensil::isCommon))
+            // 4. best score first, then cheapest complement
+            .sorted(Comparator.comparingDouble(FeasibilityResult::score).reversed()
+                    .thenComparing(FeasibilityResult::complementCost))
+            .toList();
     }
 
     /** Computes the feasibility of one recipe. Visible for tests. */
