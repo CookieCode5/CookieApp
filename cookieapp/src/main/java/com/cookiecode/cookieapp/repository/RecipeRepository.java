@@ -32,4 +32,16 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
                         @Param("vegetarian") Boolean vegetarian,
                         @Param("maxTime") Integer maxTime,
                         @Param("sort") String sort);
+
+
+    // Candidates for the Magic Fridge
+    @Query("""
+        select r from Recipe r
+        where (:maxTime is null or (r.preparationTime + r.cookingTime) <= :maxTime)
+          and (:vegetarian = false or r.vegetarian = true)
+          and (:vegan = false or r.vegan = true)
+        """)
+    List<Recipe> findCandidates(@Param("maxTime") Integer maxTime,
+                                @Param("vegetarian") boolean vegetarian,
+                                @Param("vegan") boolean vegan);
 }

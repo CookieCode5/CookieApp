@@ -1,5 +1,6 @@
 package com.cookiecode.cookieapp.service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -34,30 +35,46 @@ public class SearchService {
 
     /** All recipes ranked by score (best first). */
     @Transactional(readOnly = true)
-    public List<FeasibilityResult> search(User user, int servings) {
+    public List<FeasibilityResult> search(User user, int servings, Integer maxTime,
+                                        String diet, Set<Long> excludedAllergenIds) {
+
+        boolean vegan = "VEGAN".equals(diet);
+        boolean vegetarian = vegan || "VEGETARIAN".equals(diet);
+        Set<Long> excluded = excludedAllergenIds == null ? Set.of() : excludedAllergenIds;
+
         Map<Long, PantryItem> pantry = pantryRepo.findByUser(user).stream()
                 .collect(Collectors.toMap(p -> p.getIngredient().getId(), p -> p, (a, b) -> a));
 
-        return recipeRepo.findAll().stream()
+        return recipeRepo.findCandidates(maxTime, vegetarian, vegan).stream()
+                // 1. drop recipes touching an excluded allergen
+                .filter(r -> r.allergens().stream().noneMatch(a -> excluded.contains(a.getId())))
+                // 2. evaluate
                 .map(r -> evaluate(r, pantry, user.getUtensils(), servings))
-                .sorted(Comparator.comparingDouble(FeasibilityResult::score).reversed())
+                // 3. keep score >= 0.7 and no missing non-common utensil
+                .filter(res -> res.score() >= 0.7)
+                .filter(res -> res.missingUtensils().stream().allMatch(Utensil::isCommon))
+                // 4. best score first, then cheapest complement
+                .sorted(Comparator.comparingDouble(FeasibilityResult::score).reversed()
+                        .thenComparing(FeasibilityResult::complementCost))
                 .toList();
     }
 
     /** Computes the feasibility of one recipe. Visible for tests. */
     public FeasibilityResult evaluate(Recipe recipe, Map<Long, PantryItem> pantry,
-                                      Set<Utensil> userUtensils, int servings) {
+                                    Set<Utensil> userUtensils, int servings) {
         List<Ingredient> missing = new ArrayList<>();
+        BigDecimal cost = BigDecimal.ZERO;
         int required = 0;
         int covered = 0;
 
         for (RecipeIngredient line : recipe.getIngredients()) {
-            if (line.isOptional()) continue;          // optional lines are ignored
+            if (line.isOptional()) continue;
             required++;
             if (isCovered(line, pantry.get(line.getIngredient().getId()), servings)) {
                 covered++;
             } else {
                 missing.add(line.getIngredient());
+                cost = cost.add(costOf(line, servings));
             }
         }
 
@@ -66,7 +83,21 @@ public class SearchService {
                 .toList();
 
         double score = required == 0 ? 1.0 : (double) covered / required;
-        return new FeasibilityResult(recipe, score, missing, missingUtensils);
+        return new FeasibilityResult(recipe, score, missing, missingUtensils, cost);
+    }
+
+    private BigDecimal costOf(RecipeIngredient line, int servings) {
+        Ingredient ing = line.getIngredient();
+        if (ing.getPricePerUnit() == null) return BigDecimal.ZERO;
+
+        double qty = line.quantityFor(servings);
+        Unit ref = ing.getReferenceUnit();
+        Unit unit = line.getUnit();
+
+        double inRefUnit = (ref != null && unit != null && family(ref) == family(unit))
+                ? unit.toBase(qty) / ref.toBase(1)
+                : qty;                                 // not comparable: use the raw quantity
+        return ing.getPricePerUnit().multiply(BigDecimal.valueOf(inRefUnit));
     }
 
     private boolean isCovered(RecipeIngredient line, PantryItem item, int servings) {
