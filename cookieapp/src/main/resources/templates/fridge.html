@@ -123,31 +123,27 @@
     <section class="mt-10" th:if="${!results.isEmpty()}">
         <h2 class="text-2xl font-extrabold"
             th:text="${results.size()} + ' recettes parfaites pour vider votre frigo'">3 recettes</h2>
+
         <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <article class="overflow-hidden rounded-2xl bg-white shadow-sm" th:each="r : ${results}">
-                <div class="h-40 bg-sand bg-cover bg-center"
-                     th:style="${r.recipe().imageUrl != null} ? 'background-image:url(' + ${r.recipe().imageUrl} + ')' : ''"></div>
-                <div class="space-y-2 p-4">
-                    <div class="flex gap-3 text-xs text-dark/60">
-                        <span th:text="${r.recipe().totalTime()} + ' min'">20 min</span>
-                        <span th:text="${r.recipe().difficulty}">EASY</span>
-                    </div>
-                    <h3 class="text-lg font-bold" th:text="${r.recipe().title}">Titre</h3>
-                    <p class="text-sm text-dark/70" th:text="${r.recipe().description}">Description</p>
+            <div class="flex flex-col gap-2" th:each="r : ${results}">
+
+                <div th:replace="~{fragments/recipe-card :: carte(${r.recipe()})}"></div>
+
+                <div class="space-y-1 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-sand">
                     <p class="inline-block rounded-full bg-sand px-3 py-1 text-xs font-semibold text-primary"
-                       th:text="${r.badge()}">100 % de vos ingrédients</p>
-                    <p class="text-sm" th:if="${!r.missingIngredients().isEmpty()}">
+                    th:text="${r.badge()}">100 % de vos ingrédients</p>
+
+                    <p th:if="${!r.missingIngredients().isEmpty()}">
                         Manque :
                         <span th:each="i, st : ${r.missingIngredients()}"
-                              th:text="${i.name} + (${st.last} ? '' : ', ')">Ingrédient</span>
+                            th:text="${i.name} + (${st.last} ? '' : ', ')">Ingrédient</span>
                         <b th:text="'(+' + ${r.roundedCost()} + ' €)'">(+0,80 €)</b>
                     </p>
-                    <p class="text-sm font-semibold"
-                       th:text="'Environ ' + ${r.perPerson()} + ' € / personne'">Environ 2,40 € / personne</p>
-                    <a class="block rounded-full bg-primary px-5 py-2 text-center text-sm font-semibold text-cream hover:opacity-90"
-                       th:href="@{/recipes/{id}(id=${r.recipe().id})}">Voir la recette pas-à-pas</a>
+
+                    <p class="font-semibold"
+                    th:text="'Environ ' + ${r.perPerson()} + ' € / personne'">Environ 2,40 € / personne</p>
                 </div>
-            </article>
+            </div>
         </div>
     </section>
 
