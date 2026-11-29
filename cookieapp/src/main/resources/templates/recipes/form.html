@@ -23,14 +23,14 @@
           th:object="${recipeForm}" method="post" enctype="multipart/form-data"
           id="recipeForm" class="mt-8 space-y-6">
 
-        <!-- Erreurs globales à l'intérieur du contexte th:object -->
+        <!-- Global errors of the th:object form -->
         <div th:if="${#fields.hasGlobalErrors()}"
              class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
             <p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Erreur</p>
         </div>
 
         <!-- ============================================================ -->
-        <!-- Carte 1 : Informations générales                              -->
+        <!-- Card 1: general information                                 -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <h2 class="mb-6 text-xl font-bold">Informations générales</h2>
@@ -142,7 +142,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Carte 2 : Ingrédients (1-N)                                   -->
+        <!-- Card 2: ingredients (1-N)                                    -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <div class="mb-4 flex items-center justify-between">
@@ -236,7 +236,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Carte 3 : Étapes (1-N ordonné)                                -->
+        <!-- Card 3: steps (ordered 1-N)                                  -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <div class="mb-5 flex items-center justify-between">
@@ -305,7 +305,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Carte 4 : Ustensiles (N-N)                                    -->
+        <!-- Card 4: utensils (N-N)                                       -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <h2 class="mb-1 text-xl font-bold">Ustensiles nécessaires</h2>
@@ -324,7 +324,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Actions principales                                           -->
+        <!-- Main actions                                                  -->
         <!-- ============================================================ -->
         <footer class="flex flex-col items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-sand sm:flex-row">
             <div id="deleteActionSlot"></div>
@@ -339,7 +339,7 @@
         </footer>
     </form>
 
-    <!-- Formulaire de suppression séparé (hors du formulaire principal) -->
+    <!-- Separate delete form (a form cannot be nested in another one) -->
     <form th:if="${edition}" th:action="@{/recipes/{id}/delete(id=${recipeForm.id})}" method="post" id="deleteRecipeForm" class="mt-4 text-left">
         <button type="submit" onclick="return confirm('Supprimer cette recette ? Cette action est définitive.');"
                 class="rounded-xl px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50">

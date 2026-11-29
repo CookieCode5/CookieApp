@@ -21,7 +21,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-// RG-W1 and RG-W3: private groups, joined only through the invitation link, deleted only by the organizer
+// Private groups, joined only through the invitation link, deleted only by the organizer
 @ExtendWith(MockitoExtension.class)
 class WorkshopServiceTest {
 

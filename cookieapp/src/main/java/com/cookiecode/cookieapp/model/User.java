@@ -6,9 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import jakarta.persistence.Table;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

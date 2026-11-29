@@ -33,7 +33,7 @@ public class WorkshopService {
     private final RecipeRepository recipeRepository;
     private final UserRepository userRepository;
 
-    // RG-W3: a user only sees the groups they belong to
+    // A user only sees the groups they belong to
     @Transactional(readOnly = true)
     public List<Workshop> mine(Long userId) {
         return workshopRepository.findByMember(userId);
@@ -45,7 +45,7 @@ public class WorkshopService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Workshop not found"));
     }
 
-    // RG-W3: a private group answers 404 to non-members, so its existence is not revealed
+    // A private group answers 404 to non-members, so its existence is not revealed
     @Transactional(readOnly = true)
     public Workshop getForMember(Long id, Long userId) {
         Workshop w = get(id);
@@ -71,7 +71,7 @@ public class WorkshopService {
         return workshopRepository.save(w);
     }
 
-    // RG-W1: not your own group, not twice, and no more cooks than steps. RG-W3: only through the invitation link
+    // Not your own group, not twice, and no more cooks than steps. Only through the invitation link
     @Transactional
     public Workshop join(String inviteCode, Long userId) {
         Workshop w = getByInvite(inviteCode);
@@ -116,7 +116,7 @@ public class WorkshopService {
     }
 
     /**
-     * RG-W2: split the recipe steps between the cooks.
+     * Splits the recipe steps between the cooks.
      * Steps are read in recipe order. A sequential step goes to the cook with the least minutes so far.
      * Consecutive "parallelizable" steps form a block done at the same time: inside the block, each step goes
      * to the cook with the least minutes in the block (then the least minutes overall).

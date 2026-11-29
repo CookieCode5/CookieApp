@@ -39,7 +39,7 @@ public class Workshop {
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // RG-W3: secret code of the invitation link, the only way to join a group
+    // Secret code of the invitation link, the only way to join a group
     @Column(name = "invite_code", unique = true, updatable = false)
     private String inviteCode = UUID.randomUUID().toString();
 
@@ -72,7 +72,7 @@ public class Workshop {
         return team;
     }
 
-    // RG-W1: no more cooks than steps, otherwise someone would have nothing to do
+    // No more cooks than steps, otherwise someone would have nothing to do
     public int maxTeamSize() {
         return Math.max(1, recipe.getSteps().size());
     }

@@ -64,7 +64,7 @@ public class PriceService {
         Unit lineUnit = line.getUnit();
         Unit refUnit = ing.getReferenceUnit();
         
-        // Si l'unité manque, on suppose que la quantité est déjà à l'unité de base
+        // No unit on the line: the quantity is taken as already in the reference unit
         if (lineUnit == null) {
             return ing.getPricePerUnit().multiply(BigDecimal.valueOf(qty));
         }
