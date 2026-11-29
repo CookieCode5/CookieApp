@@ -13,7 +13,8 @@ public record FeasibilityResult(
         double score,                          // 0.0 to 1.0
         List<Ingredient> missingIngredients,
         List<Utensil> missingUtensils,
-        BigDecimal complementCost) {
+        BigDecimal complementCost,
+        BigDecimal perPerson) {
 
     public boolean isComplete() {
         return missingIngredients.isEmpty();

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Map;
 
 @Component("price")
 public class PriceService {
@@ -51,6 +52,24 @@ public class PriceService {
             if (!inPantry) total = total.add(lineCost(line, servings));
         }
         return total.setScale(2, RoundingMode.HALF_UP);
+    }
+    // version 2 of the 2 following functions
+    public BigDecimal missingCost(Recipe recipe, Map<Long, PantryItem> pantry, int servings) {
+        if (recipe == null || recipe.getIngredients() == null) return BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
+        for (RecipeIngredient line : recipe.getIngredients()) {
+            if (line.getIngredient() == null) continue;
+            PantryItem p = pantry.get(line.getIngredient().getId());
+            boolean covered = p != null && p.getQuantity() >= line.quantityFor(servings);
+            if (!covered) total = total.add(lineCost(line, servings));
+        }
+        return total.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal costPerServing(Recipe recipe, int servings) {
+        if (recipe == null || servings <= 0) return BigDecimal.ZERO;
+        return recipeCost(recipe, servings)
+                .divide(BigDecimal.valueOf(servings), 2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal lineCost(RecipeIngredient line, int servings) {

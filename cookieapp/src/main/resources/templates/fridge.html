@@ -167,6 +167,8 @@
                             th:text="${i.name} + (${st.last} ? '' : ', ')">Ingrédient</span>
                         <b th:text="'(+' + ${r.roundedCost()} + ' €)'">(+0,80 €)</b>
                     </p>
+                    <p class="price-per-person"
+                    th:text="'Environ ' + ${r.perPerson()} + ' € / personne'">Environ 2,40 € / personne</p>
 
                     <a class="btn-dark full" th:href="@{/recipes/{id}(id=${r.recipe().id})}">Voir la recette pas-à-pas</a>
                 </div>
