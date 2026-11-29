@@ -442,6 +442,5 @@ public class DataSeeder implements CommandLineRunner {
 
         Subscription sub = new Subscription();
         sub.setUser(saved_users);
-        // TODO: set type/dates and save with the subscription repository
     }
 }
