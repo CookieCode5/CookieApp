@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/head :: head('Recettes')}"></head>
 <body class="bg-sand font-sans text-dark">
 
-<header th:replace="~{fragments/header :: header('recettes')}"></header>
+<header th:replace="~{fragments/header :: header('recipes')}"></header>
 
 <main class="mx-auto max-w-6xl px-6 pt-12">
     <div class="flex flex-wrap items-end justify-between gap-4">
@@ -69,7 +69,7 @@
     <div th:unless="${#lists.isEmpty(recipes)}"
          class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <th:block th:each="r : ${recipes}">
-            <div th:replace="~{fragments/recipe-card :: carte(${r})}"></div>
+            <div th:replace="~{fragments/recipe-card :: card(${r})}"></div>
         </th:block>
     </div>
 </main>

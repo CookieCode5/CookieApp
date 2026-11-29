@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/head :: head('Accueil')}"></head>
 <body class="bg-sand font-sans text-dark">
 
-<header th:replace="~{fragments/header :: header('accueil')}"></header>
+<header th:replace="~{fragments/header :: header('home')}"></header>
 
 <main class="pb-16">
     <section class="bg-sand">
@@ -28,7 +28,7 @@
         <h2 class="text-2xl font-bold">Top de la semaine</h2>
         <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <th:block th:each="r : ${topRecipes}">
-                <div th:replace="~{fragments/recipe-card :: carte(${r})}"></div>
+                <div th:replace="~{fragments/recipe-card :: card(${r})}"></div>
             </th:block>
         </div>
     </section>
@@ -61,7 +61,7 @@
         <div th:unless="${#lists.isEmpty(recipes)}"
              class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <th:block th:each="r : ${recipes}">
-                <div th:replace="~{fragments/recipe-card :: carte(${r})}"></div>
+                <div th:replace="~{fragments/recipe-card :: card(${r})}"></div>
             </th:block>
         </div>
     </section>
