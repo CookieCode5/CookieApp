@@ -87,7 +87,8 @@ public class AuthController {
         if (target == null || !target.startsWith("/") || target.startsWith("//")) {
             target = "/";
         }
-        redirect.addFlashAttribute("success", "Bonjour " + user.getUsername() + " !");
+        // On the home page the greeting sits above the hero title instead of the flash banner
+        redirect.addFlashAttribute(target.equals("/") ? "welcome" : "success", "Bonjour " + user.getUsername() + " !");
         return "redirect:" + target;
     }
 

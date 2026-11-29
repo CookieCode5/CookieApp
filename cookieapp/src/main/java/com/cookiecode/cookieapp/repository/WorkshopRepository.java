@@ -19,4 +19,7 @@ public interface WorkshopRepository extends JpaRepository<Workshop, Long> {
     List<Workshop> findByMember(@Param("userId") Long userId);
 
     Optional<Workshop> findByInviteCode(String inviteCode);
+
+    // Derived delete: loads and removes each entity, so JPA also clears workshop_participant
+    void deleteByRecipeId(Long recipeId);
 }

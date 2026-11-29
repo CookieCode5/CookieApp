@@ -84,4 +84,14 @@ public class SubscriptionService {
         boolean isAuthor = recipe.getAuthor() != null && recipe.getAuthor().getId() == user.getId();
         return isAuthor || user.getRole() == Role.ADMIN || isPremium(user);
     }
+
+
+    /** Returns true and counts the search if allowed, false if the daily limit is reached. */
+    @Transactional
+    public boolean checkFridgeSearch(User user) {
+        Subscription sub = subscriptionRepository.findByUser(user).orElseThrow();
+        if (!sub.canStartSearch()) return false;
+        sub.registerSearch();
+        return true;
+    }
 }

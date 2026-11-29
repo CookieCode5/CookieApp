@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Le Frigo Magique - CookieCode</title>
+    <link rel="stylesheet" th:href="@{/css/fridge.css}">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">CookieCode<small>Cuisinez Malin</small></div>
+    <nav class="nav">
+        <a th:href="@{/}">Accueil</a>
+        <a th:href="@{/recipes}">Recettes</a>
+        <a th:href="@{/fridge}" class="active">Frigo Magique</a>
+        <a th:href="@{/recipes/new}">Créer une recette</a>
+        <a th:href="@{/profile}">Mon espace</a>
+    </nav>
+    <div class="topbar-right">
+        <a class="btn-premium" th:href="@{/premium}">Premium</a>
+        <span class="avatar"></span>
+    </div>
+</header>
+
+<form th:action="@{/fridge}" method="post" class="page">
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-text">
+            <span class="tag">Moteur Anti-Gaspillage</span>
+            <h1>Le Frigo Magique <span class="accent">IA</span></h1>
+            <p>Cochez ce qui traîne sur vos étagères ou tapez vos restes :
+               notre intelligence culinaire compose en direct vos repas sur-mesure,
+               économiques et savoureux.</p>
+        </div>
+        <div class="active-card">
+            <strong>Votre Frigo Actif</strong>
+            <span><b id="activeCount" th:text="${activeCount}">0</b> ingrédients cochés.</span>
+        </div>
+    </section>
+
+    <div class="layout">
+
+        <!-- LEFT COLUMN -->
+        <div class="left">
+            <div class="search">
+                <input type="text" id="search" placeholder="Ajoutez un reste (ex. Gorgonzola, Poireaux, Brocolis…)">
+                <button type="button" class="btn-dark" id="searchBtn">+ Ajouter au frigo</button>
+            </div>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Contenu de vos placards &amp; bacs</h2>
+                    <span class="hint">Touches pour sélectionner</span>
+                </div>
+
+                <div class="aisle" th:each="entry : ${ingredientsByAisle}">
+                    <h3 th:text="${aisleLabels.get(entry.key)}">RAYON</h3>
+                    <div class="chips">
+                        <span class="chip-wrap" th:each="ing : ${entry.value}" th:attr="data-name=${#strings.toLowerCase(ing.name)}">
+                            <input type="checkbox" class="ing-box" name="ingredientIds"
+                                   th:id="'ing-' + ${ing.id}" th:value="${ing.id}"
+                                   th:checked="${checkedIngredients.contains(ing.id)}">
+                            <label th:for="'ing-' + ${ing.id}" class="chip" th:text="${ing.name}">Ingredient</label>
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Ustensiles disponibles</h2>
+                    <span class="hint">Adapte les modes de cuisson</span>
+                </div>
+                <div class="tiles">
+                    <span th:each="u : ${utensils}">
+                        <input type="checkbox" name="utensilIds"
+                               th:id="'ut-' + ${u.id}" th:value="${u.id}"
+                               th:checked="${checkedUtensils.contains(u.id)}">
+                        <label th:for="'ut-' + ${u.id}" class="tile" th:text="${u.name}">Ustensile</label>
+                    </span>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <aside class="right card">
+            <h2>Paramètres du repas</h2>
+
+            <div class="field">
+                <label class="field-label">Nombre de convives</label>
+                <div class="seg">
+                    <span th:each="n : ${{1, 2, 4, 6}}">
+                        <input type="radio" name="servings" th:id="'srv-' + ${n}" th:value="${n}" th:checked="${n == servings}">
+                        <label th:for="'srv-' + ${n}" th:text="${n}">2</label>
+                    </span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="field-label">Temps de préparation max</label>
+                <div class="seg">
+                    <span th:each="t : ${{15, 30, 45}}">
+                        <input type="radio" name="maxTime" th:id="'time-' + ${t}" th:value="${t}" th:checked="${t == maxTime}">
+                        <label th:for="'time-' + ${t}" th:text="${t} + ' min'">30 min</label>
+                    </span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="field-label">Régime alimentaire</label>
+                <div class="seg">
+                    <input type="radio" name="diet" id="d-veg" value="VEGETARIAN" th:checked="${diet == 'VEGETARIAN'}">
+                    <label for="d-veg">Végétarien</label>
+                    <input type="radio" name="diet" id="d-nopork" value="NO_PORK" th:checked="${diet == 'NO_PORK'}">
+                    <label for="d-nopork">Sans porc</label>
+                    <input type="radio" name="diet" id="d-vegan" value="VEGAN" th:checked="${diet == 'VEGAN'}">
+                    <label for="d-vegan">Vegan</label>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="category">Catégorie</label>
+                <select id="category" name="category">
+                    <option value="">Toutes les catégories</option>
+                    <option th:each="c : ${categories}"
+                            th:value="${c}"
+                            th:text="${categoryLabels.get(c)}"
+                            th:selected="${c == selectedCategory}"></option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label class="field-label">Allergènes exclus</label>
+                <div class="allergens">
+                    <label th:each="a : ${allergens}" class="check">
+                        <input type="checkbox" name="excludedAllergenIds" th:value="${a.id}" th:checked="${excludedIds.contains(a.id)}">
+                        <span th:text="${a.name}">Allergène</span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-main">✦ Générer avec l'IA CookieCode</button>
+        </aside>
+    </div>
+
+    <!-- RESULTS -->
+    <section class="results" th:if="${!results.isEmpty()}">
+        <small class="results-tag">Résultats recalculés en direct</small>
+        <h2 th:text="${results.size()} + ' recettes parfaites pour vider votre frigo'">3 recettes</h2>
+        <div class="cards">
+            <article class="recipe-card" th:each="r : ${results}">
+                <div class="photo" th:style="${r.recipe().imageUrl != null} ? 'background-image:url(' + ${r.recipe().imageUrl} + ')' : ''"></div>
+                <div class="recipe-body">
+                    <div class="meta">
+                        <span th:text="${r.recipe().totalTime()} + ' min'">20 min</span>
+                        <span th:text="${r.recipe().difficulty}">EASY</span>
+                    </div>
+                    <h3 th:text="${r.recipe().title}">Titre</h3>
+                    <p th:text="${r.recipe().description}">Description</p>
+
+                    <p class="badge" th:text="${r.badge()}">100 % de vos ingrédients</p>
+                    <p th:if="${!r.missingIngredients().isEmpty()}">
+                        Manque :
+                        <span th:each="i, st : ${r.missingIngredients()}"
+                            th:text="${i.name} + (${st.last} ? '' : ', ')">Ingrédient</span>
+                        <b th:text="'(+' + ${r.roundedCost()} + ' €)'">(+0,80 €)</b>
+                    </p>
+
+                    <a class="btn-dark full" th:href="@{/recipes/{id}(id=${r.recipe().id})}">Voir la recette pas-à-pas</a>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <strong>CookieCode</strong>
+        <span>© CookieCode. Tous droits réservés.</span>
+    </footer>
+</form>
+
+<script>
+    const boxes = document.querySelectorAll('.ing-box');
+    const counter = document.getElementById('activeCount');
+    const update = () => counter.textContent = document.querySelectorAll('.ing-box:checked').length;
+    boxes.forEach(b => b.addEventListener('change', update));
+
+    // Filter ingredients by typed text
+    document.getElementById('search').addEventListener('input', e => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('.chip-wrap').forEach(w => {
+            w.style.display = !q || w.dataset.name.includes(q) ? '' : 'none';
+        });
+    });
+    document.getElementById('searchBtn').addEventListener('click', () => document.getElementById('search').focus());
+</script>
+</body>
+</html>
