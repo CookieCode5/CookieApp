@@ -39,6 +39,7 @@ On peut aussi créer son propre compte avec « Créer un compte ».
 - Créer, modifier et supprimer ses recettes : ingrédients, étapes, ustensiles.
 - Noter et commenter les recettes des autres, et ajouter des favoris.
 - Frigo Magique : cocher ses ingrédients et voir les recettes réalisables.
+- Mon espace : ses allergies et équipements, son garde-manger (quantités et dates de péremption), ses recettes et ses favoris.
 - Passer Premium (simulé, sans paiement) : recherches illimitées et recettes premium.
 - S'inscrire à des ateliers de cuisine.
 

@@ -36,6 +36,9 @@
         <a th:href="@{/account/recipes}"
            th:classappend="${tab == 'recipes'} ? 'border-b-2 border-primary text-primary' : 'text-dark/60 hover:text-dark'"
            class="pb-3">Mes recettes &amp; favoris</a>
+        <a th:href="@{/account/pantry}"
+           th:classappend="${tab == 'pantry'} ? 'border-b-2 border-primary text-primary' : 'text-dark/60 hover:text-dark'"
+           class="pb-3">Mon garde-manger</a>
         <a th:href="@{/offers}"
            th:classappend="${tab == 'offers'} ? 'border-b-2 border-primary text-primary' : 'text-dark/60 hover:text-dark'"
            class="pb-3">Offres</a>
@@ -114,6 +117,69 @@
                     </form>
                 </div>
             </div>
+        </section>
+    </div>
+
+    <div th:if="${tab == 'pantry'}" class="mt-8 grid gap-6 lg:grid-cols-3">
+
+        <form th:action="@{/account/pantry}" method="post"
+              class="h-fit rounded-3xl bg-white p-6 shadow-sm ring-1 ring-sand">
+            <h2 class="text-lg font-bold">Ajouter un ingrédient</h2>
+            <p class="mt-1 text-sm text-dark/70">Si l'ingrédient est déjà dans votre garde-manger, sa ligne est mise à jour.</p>
+
+            <label class="mt-4 block text-sm font-semibold" for="ingredientId">Ingrédient</label>
+            <select id="ingredientId" name="ingredientId" required
+                    class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+                <option value="">Choisir…</option>
+                <option th:each="i : ${ingredients}" th:value="${i.id}"
+                        th:text="|${i.name} (${unitLabels[i.referenceUnit]})|">Farine (g)</option>
+            </select>
+
+            <label class="mt-4 block text-sm font-semibold" for="quantity">Quantité <span class="font-normal text-dark/60">(facultatif)</span></label>
+            <input id="quantity" name="quantity" type="number" min="0.01" step="0.01"
+                   placeholder="Vide = « j'en ai »"
+                   class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+            <p class="mt-1 text-xs text-dark/60">Dans l'unité indiquée entre parenthèses.</p>
+
+            <label class="mt-4 block text-sm font-semibold" for="expirationDate">Date de péremption <span class="font-normal text-dark/60">(facultatif)</span></label>
+            <input id="expirationDate" name="expirationDate" type="date"
+                   class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+
+            <button type="submit" class="mt-6 w-full rounded-full bg-primary px-5 py-2 text-sm font-semibold text-cream hover:opacity-90">
+                Ajouter
+            </button>
+        </form>
+
+        <section class="lg:col-span-2">
+            <h2 class="text-lg font-bold">Mon garde-manger</h2>
+            <p class="mt-1 text-sm text-dark/70">Ce qui périme bientôt est en premier. Les ingrédients cochés dans le Frigo Magique apparaissent ici.</p>
+            <p th:if="${#lists.isEmpty(pantry)}" class="mt-4 rounded-2xl bg-white p-6 text-sm text-dark/70">
+                Votre garde-manger est vide : ajoutez un ingrédient ou cochez-en dans le
+                <a th:href="@{/fridge}" class="font-semibold text-primary hover:underline">Frigo Magique</a>.
+            </p>
+            <ul th:unless="${#lists.isEmpty(pantry)}" class="mt-4 divide-y divide-sand rounded-3xl bg-white shadow-sm ring-1 ring-sand">
+                <li th:each="item : ${pantry}" class="flex items-center justify-between gap-4 px-6 py-4">
+                    <div>
+                        <p class="font-semibold" th:text="${item.ingredient.name}">Farine</p>
+                        <p class="text-sm text-dark/70">
+                            <span th:if="${item.quantity != null}"
+                                  th:text="|${#numbers.formatDecimal(item.quantity, 1, 'WHITESPACE', item.quantity % 1 == 0 ? 0 : 2, 'COMMA')} ${unitLabels[item.unit]}|">500 g</span>
+                            <span th:if="${item.quantity == null}">J'en ai</span>
+                            <span th:if="${item.expirationDate != null}"
+                                  th:text="|· à consommer avant le ${#temporals.format(item.expirationDate, 'dd/MM/yyyy')}|">· à consommer avant le</span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span th:if="${item.expirationDate != null and item.expirationDate.isBefore(today)}"
+                              class="rounded-full bg-red-100 px-3 py-0.5 text-xs font-semibold text-red-700">Périmé</span>
+                        <span th:if="${item.expirationDate != null and !item.expirationDate.isBefore(today) and !item.expirationDate.isAfter(soon)}"
+                              class="rounded-full bg-accent px-3 py-0.5 text-xs font-semibold text-cream">Bientôt périmé</span>
+                        <form th:action="@{/account/pantry/{id}/delete(id=${item.id})}" method="post">
+                            <button type="submit" class="text-sm font-semibold text-primary hover:underline">Retirer</button>
+                        </form>
+                    </div>
+                </li>
+            </ul>
         </section>
     </div>
 
