@@ -60,7 +60,8 @@ public class PriceService {
         for (RecipeIngredient line : recipe.getIngredients()) {
             if (line.getIngredient() == null) continue;
             PantryItem p = pantry.get(line.getIngredient().getId());
-            boolean covered = p != null && p.getQuantity() >= line.quantityFor(servings);
+            boolean covered = p != null
+                    && (p.getQuantity() == null || p.getQuantity() >= line.quantityFor(servings));
             if (!covered) total = total.add(lineCost(line, servings));
         }
         return total.setScale(2, RoundingMode.HALF_UP);
@@ -108,5 +109,13 @@ public class PriceService {
             case ML, CL, L -> "volume";
             case PIECE, TEASPOON, TABLESPOON -> "piece";
         };
+    }
+
+    public BigDecimal costOfLines(List<RecipeIngredient> lines, int servings) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (RecipeIngredient line : lines) {
+            total = total.add(lineCost(line, servings));
+        }
+        return total.setScale(2, RoundingMode.HALF_UP);
     }
 }

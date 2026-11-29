@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/head :: head('Frigo Magique')}"></head>
 <body class="bg-sand font-sans text-dark">
 
-<header th:replace="~{fragments/header :: header('frigo')}"></header>
+<header th:replace="~{fragments/header :: header('fridge')}"></header>
 
 <main class="mx-auto max-w-6xl px-6 pt-12">
 <form th:action="@{/fridge}" method="post">
@@ -23,7 +23,7 @@
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
 
         <div class="space-y-6 lg:col-span-2">
-            <input type="text" id="search" placeholder="Filtrer les ingrédients (ex. Gorgonzola, Poireaux…)"
+            <input type="text" id="search" placeholder="Filtrer les ingrédients (ex. Beurre, Sucre...)"
                    class="w-full rounded-xl border border-sand bg-white px-3 py-2 text-sm">
 
             <section class="rounded-2xl bg-white p-5 shadow-sm">
@@ -63,7 +63,7 @@
             <div>
                 <p class="text-sm font-semibold">Nombre de convives</p>
                 <div class="mt-2 flex gap-2">
-                    <span th:each="n : ${{1, 2, 4, 6}}">
+                    <span th:each="n : ${T(java.util.List).of(1, 2, 4, 6)}">
                         <input type="radio" class="peer hidden" name="servings" th:id="'srv-' + ${n}" th:value="${n}" th:checked="${n == servings}">
                         <label th:for="'srv-' + ${n}" th:text="${n}"
                                class="cursor-pointer rounded-full bg-sand px-4 py-1 text-sm font-semibold peer-checked:bg-primary peer-checked:text-cream">2</label>
@@ -74,7 +74,7 @@
             <div>
                 <p class="text-sm font-semibold">Temps de préparation max</p>
                 <div class="mt-2 flex gap-2">
-                    <span th:each="t : ${{15, 30, 45}}">
+                    <span th:each="t : ${T(java.util.List).of(15, 30, 45)}">
                         <input type="radio" class="peer hidden" name="maxTime" th:id="'time-' + ${t}" th:value="${t}" th:checked="${t == maxTime}">
                         <label th:for="'time-' + ${t}" th:text="${t} + ' min'"
                                class="cursor-pointer rounded-full bg-sand px-4 py-1 text-sm font-semibold peer-checked:bg-primary peer-checked:text-cream">30 min</label>
