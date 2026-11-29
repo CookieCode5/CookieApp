@@ -28,10 +28,12 @@ public class SearchService {
 
     private final RecipeRepository recipeRepo;
     private final PantryItemRepository pantryRepo;
+    private final PriceService priceService;
 
-    public SearchService(RecipeRepository recipeRepo, PantryItemRepository pantryRepo) {
+    public SearchService(RecipeRepository recipeRepo, PantryItemRepository pantryRepo, PriceService priceService) {
         this.recipeRepo = recipeRepo;
         this.pantryRepo = pantryRepo;
+        this.priceService = priceService;
     }
 
     /** All recipes ranked by score (best first). */
@@ -66,7 +68,8 @@ public class SearchService {
     public FeasibilityResult evaluate(Recipe recipe, Map<Long, PantryItem> pantry,
                                     Set<Utensil> userUtensils, int servings) {
         List<Ingredient> missing = new ArrayList<>();
-        BigDecimal cost = BigDecimal.ZERO;
+        BigDecimal cost = priceService.missingCost(recipe, pantry, servings);
+        BigDecimal perPerson = priceService.costPerServing(recipe, servings);
         int required = 0;
         int covered = 0;
 
@@ -77,7 +80,6 @@ public class SearchService {
                 covered++;
             } else {
                 missing.add(line.getIngredient());
-                cost = cost.add(costOf(line, servings));
             }
         }
 
@@ -86,22 +88,8 @@ public class SearchService {
                 .toList();
 
         double score = required == 0 ? 1.0 : (double) covered / required;
-        return new FeasibilityResult(recipe, score, missing, missingUtensils, cost);
-    }
+        return new FeasibilityResult(recipe, score, missing, missingUtensils, cost, perPerson);    }
 
-    private BigDecimal costOf(RecipeIngredient line, int servings) {
-        Ingredient ing = line.getIngredient();
-        if (ing.getPricePerUnit() == null) return BigDecimal.ZERO;
-
-        double qty = line.quantityFor(servings);
-        Unit ref = ing.getReferenceUnit();
-        Unit unit = line.getUnit();
-
-        double inRefUnit = (ref != null && unit != null && family(ref) == family(unit))
-                ? unit.toBase(qty) / ref.toBase(1)
-                : qty;                                 // not comparable: use the raw quantity
-        return ing.getPricePerUnit().multiply(BigDecimal.valueOf(inRefUnit));
-    }
 
     private boolean isCovered(RecipeIngredient line, PantryItem item, int servings) {
         if (item == null) return false;
