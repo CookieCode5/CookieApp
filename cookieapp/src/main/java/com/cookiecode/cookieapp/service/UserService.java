@@ -38,7 +38,7 @@ public class UserService {
     private final UtensilRepository utensilRepository;
     private final RecipeRepository recipeRepository;
 
-    // RG-U1: unique email and username, confirmed password hashed with BCrypt, FREE subscription
+    // Unique email and username, confirmed password hashed with BCrypt, FREE subscription
     @Transactional
     public User register(RegisterDTO form) {
         String email = normalizeEmail(form.getEmail());

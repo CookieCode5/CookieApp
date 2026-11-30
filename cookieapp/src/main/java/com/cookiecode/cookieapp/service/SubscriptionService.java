@@ -23,7 +23,7 @@ public class SubscriptionService {
 
     private final SubscriptionRepository subscriptionRepository;
 
-    // RG-U1: every new account starts with a FREE subscription, with no end date
+    // Every new account starts with a FREE subscription, with no end date
     @Transactional
     public Subscription createFree(User user) {
         Subscription subscription = new Subscription();
@@ -47,7 +47,7 @@ public class SubscriptionService {
                 .isPresent();
     }
 
-    // Simulated payment (RG-S1): the 1-1 subscription switches to PREMIUM for the given number of months
+    // Simulated payment: the 1-1 subscription switches to PREMIUM for the given number of months
     @Transactional
     public Subscription upgradeToPremium(User user, int months) {
         if (months < 1) {

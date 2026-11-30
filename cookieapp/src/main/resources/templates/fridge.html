@@ -63,7 +63,7 @@
             <div>
                 <p class="text-sm font-semibold">Nombre de convives</p>
                 <div class="mt-2 flex gap-2">
-                    <span th:each="n : ${T(java.util.List).of(1, 2, 4, 6)}">
+                    <span th:each="n : ${ {1, 2, 4, 6} }">
                         <input type="radio" class="peer hidden" name="servings" th:id="'srv-' + ${n}" th:value="${n}" th:checked="${n == servings}">
                         <label th:for="'srv-' + ${n}" th:text="${n}"
                                class="cursor-pointer rounded-full bg-sand px-4 py-1 text-sm font-semibold peer-checked:bg-primary peer-checked:text-cream">2</label>
@@ -74,7 +74,7 @@
             <div>
                 <p class="text-sm font-semibold">Temps de préparation max</p>
                 <div class="mt-2 flex gap-2">
-                    <span th:each="t : ${T(java.util.List).of(15, 30, 45)}">
+                    <span th:each="t : ${ {15, 30, 45} }">
                         <input type="radio" class="peer hidden" name="maxTime" th:id="'time-' + ${t}" th:value="${t}" th:checked="${t == maxTime}">
                         <label th:for="'time-' + ${t}" th:text="${t} + ' min'"
                                class="cursor-pointer rounded-full bg-sand px-4 py-1 text-sm font-semibold peer-checked:bg-primary peer-checked:text-cream">30 min</label>
@@ -98,7 +98,7 @@
                 <label for="category" class="text-sm font-semibold">Catégorie</label>
                 <select id="category" name="category" class="mt-2 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
                     <option value="">Toutes les catégories</option>
-                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.libelle}"
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}"
                             th:selected="${c == selectedCategory}"></option>
                 </select>
             </div>
@@ -127,7 +127,7 @@
         <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <div class="flex flex-col gap-2" th:each="r : ${results}">
 
-                <div th:replace="~{fragments/recipe-card :: carte(${r.recipe()})}"></div>
+                <div th:replace="~{fragments/recipe-card :: card(${r.recipe()})}"></div>
 
                 <div class="space-y-1 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-sand">
                     <p class="inline-block rounded-full bg-sand px-3 py-1 text-xs font-semibold text-primary"
@@ -145,6 +145,18 @@
                 </div>
             </div>
         </div>
+    </section>
+
+    <!-- No result: tell the user why and what to try -->
+    <section th:if="${results.isEmpty()}" class="mt-10 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-sand">
+        <p class="text-lg font-bold">
+            <span th:if="${activeCount == 0}">Cochez ce que vous avez dans vos placards, puis cliquez sur « Générer mes recettes ».</span>
+            <span th:unless="${activeCount == 0}">Aucune recette ne correspond pour l'instant.</span>
+        </p>
+        <p th:unless="${activeCount == 0}" class="mt-2 text-sm text-dark/70">
+            Une recette est proposée quand vous avez au moins 70 % de ses ingrédients et les ustensiles nécessaires.
+            Cochez plus d'ingrédients, allongez le temps de préparation ou enlevez un filtre.
+        </p>
     </section>
 
 </form>

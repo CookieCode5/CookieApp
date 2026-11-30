@@ -30,7 +30,7 @@ public class ReviewService {
     private final RecipeRepository recipeRepository;
     private final UserRepository userRepository;
 
-    // RG-A1: one review per (user, recipe), the second one replaces the first; no review of your own recipe
+    // One review per (user, recipe), the second one replaces the first; no review of your own recipe
     @Transactional
     public Review rate(Long userId, Long recipeId, int rating, String comment) {
         Recipe recipe = recipeRepository.findById(recipeId)
@@ -69,7 +69,7 @@ public class ReviewService {
         refreshAverage(recipe);
     }
 
-    // RG-A2: called after every add / update / delete
+    // Called after every add / update / delete
     @Transactional
     public void refreshAverage(Recipe recipe) {
         Double avg = reviewRepository.averageForRecipe(recipe.getId());

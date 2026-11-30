@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<!-- Recipe card, links to /recipes/{id}. Usage: th:replace="~{fragments/recipe-card :: carte(${r})}" -->
-<a th:fragment="carte(r)" th:href="@{/recipes/{id}(id=${r.id})}" class="block transition hover:-translate-y-1">
+<!-- Recipe card, links to /recipes/{id}. Usage: th:replace="~{fragments/recipe-card :: card(${r})}" -->
+<a th:fragment="card(r)" th:href="@{/recipes/{id}(id=${r.id})}" class="block transition hover:-translate-y-1">
     <article class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-sand">
         <div class="relative h-44 bg-sand">
             <img th:if="${r.imageUrl != null and !r.imageUrl.isBlank()}"
@@ -19,7 +19,7 @@
             <p class="line-clamp-2 text-sm text-dark/70" th:text="${r.description}">Description</p>
             <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-sm text-dark/80">
                 <span>⏱ <span th:text="${r.totalTime()}">30</span> min</span>
-                <span th:if="${r.difficulty != null}" th:text="${r.difficulty.libelle}">Facile</span>
+                <span th:if="${r.difficulty != null}" th:text="${r.difficulty.label}">Facile</span>
                 <span th:if="${r.vegan}">🌱 Vegan</span>
                 <span th:if="${r.vegetarian and !r.vegan}">🥕 Végétarien</span>
                 <span th:if="${r.reviewCount > 0}">★ 

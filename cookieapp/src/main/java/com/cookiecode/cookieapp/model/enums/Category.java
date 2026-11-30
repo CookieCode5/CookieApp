@@ -8,13 +8,13 @@ public enum Category {
     PASTRY("Pâtisserie"),
     OTHER("Autre");
 
-    private final String libelle;
+    private final String label;
 
-    Category(String libelle) {
-        this.libelle = libelle;
+    Category(String label) {
+        this.label = label;
     }
 
-    public String getLibelle() {
-        return libelle;
+    public String getLabel() {
+        return label;
     }
 }

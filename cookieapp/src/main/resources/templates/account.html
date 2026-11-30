@@ -90,7 +90,7 @@
             </p>
             <div th:unless="${#lists.isEmpty(myRecipes)}" class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 <div th:each="r : ${myRecipes}" class="flex flex-col gap-2">
-                    <div th:replace="~{fragments/recipe-card :: carte(${r})}"></div>
+                    <div th:replace="~{fragments/recipe-card :: card(${r})}"></div>
                     <div class="flex items-center gap-4 text-sm font-semibold">
                         <a th:href="@{/recipes/{id}/edit(id=${r.id})}" class="text-primary hover:underline">Modifier</a>
                         <form th:action="@{/recipes/{id}/delete(id=${r.id})}" method="post"
@@ -109,7 +109,7 @@
             </p>
             <div th:unless="${#lists.isEmpty(favorites)}" class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 <div th:each="r : ${favorites}" class="flex flex-col gap-2">
-                    <div th:replace="~{fragments/recipe-card :: carte(${r})}"></div>
+                    <div th:replace="~{fragments/recipe-card :: card(${r})}"></div>
                     <form th:action="@{/account/favorites/{id}/remove(id=${r.id})}" method="post">
                         <button type="submit" class="text-sm font-semibold text-primary hover:underline">
                             Retirer de mes favoris

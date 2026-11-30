@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/head :: head(${workshop.title})}"></head>
 <body class="bg-sand font-sans text-dark">
 
-<header th:replace="~{fragments/header :: header('ateliers')}"></header>
+<header th:replace="~{fragments/header :: header('workshops')}"></header>
 
 <main class="mx-auto max-w-5xl space-y-8 px-6 py-12">
     <a th:href="@{/workshops}" class="text-sm text-primary hover:underline">← Retour aux ateliers</a>
@@ -25,7 +25,7 @@
             </p>
         </div>
 
-        <!-- Join (only through the invitation link, RG-W3) / leave / delete -->
+        <!-- Join (only through the invitation link) / leave / delete -->
         <div class="flex flex-wrap items-center gap-3">
             <form th:if="${invited}" th:action="@{/workshops/join/{c}(c=${workshop.inviteCode})}" method="post"
                   class="text-right">
@@ -46,7 +46,7 @@
         </div>
     </section>
 
-    <!-- Invitation link, shown to the organizer only (RG-W3) -->
+    <!-- Invitation link, shown to the organizer only -->
     <section th:if="${inviteLink}" class="rounded-2xl bg-white p-5 shadow-sm">
         <h2 class="font-bold">Inviter des cuisiniers</h2>
         <p class="mt-1 text-sm text-dark/70">
@@ -78,7 +78,7 @@
         </div>
     </section>
 
-    <!-- Who does what (RG-W2) -->
+    <!-- Who does what -->
     <section>
         <h2 class="text-2xl font-bold">Qui fait quoi ?</h2>
         <div class="mt-4 grid gap-6 md:grid-cols-2 lg:grid-cols-3">

@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head(${edition} ? 'Modifier la recette' : 'Créer une recette')}"></head>
+<head th:replace="~{fragments/head :: head(${editMode} ? 'Modifier la recette' : 'Créer une recette')}"></head>
 <body class="bg-sand font-sans text-dark">
 
-<header th:replace="~{fragments/header :: header('recettes')}"></header>
+<header th:replace="~{fragments/header :: header('recipes')}"></header>
 
 <main class="mx-auto max-w-4xl px-6 py-12">
 
     <a th:href="@{/recipes}" class="text-sm text-primary hover:underline">← Retour aux recettes</a>
 
     <h1 class="mt-2 text-3xl font-extrabold"
-        th:text="${edition} ? 'Modifier la recette' : 'Créer une nouvelle recette'">
+        th:text="${editMode} ? 'Modifier la recette' : 'Créer une nouvelle recette'">
         Créer une nouvelle recette
     </h1>
     <p class="mt-2 text-dark/70">
@@ -19,18 +19,18 @@
 
     <div th:replace="~{fragments/flash :: flash}"></div>
 
-    <form th:action="${edition} ? @{/recipes/{id}/edit(id=${recipeForm.id})} : @{/recipes/new}"
+    <form th:action="${editMode} ? @{/recipes/{id}/edit(id=${recipeForm.id})} : @{/recipes/new}"
           th:object="${recipeForm}" method="post" enctype="multipart/form-data"
           id="recipeForm" class="mt-8 space-y-6">
 
-        <!-- Erreurs globales à l'intérieur du contexte th:object -->
+        <!-- Global errors of the th:object form -->
         <div th:if="${#fields.hasGlobalErrors()}"
              class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
             <p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Erreur</p>
         </div>
 
         <!-- ============================================================ -->
-        <!-- Carte 1 : Informations générales                              -->
+        <!-- Card 1: general information                                 -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <h2 class="mb-6 text-xl font-bold">Informations générales</h2>
@@ -61,7 +61,7 @@
                         <label for="category" class="block text-xs font-semibold">Catégorie</label>
                         <select th:field="*{category}" id="category"
                                 class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2.5 focus:border-primary focus:outline-none">
-                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c.libelle}"></option>
+                            <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}"></option>
                         </select>
                     </div>
 
@@ -69,7 +69,7 @@
                         <label for="difficulty" class="block text-xs font-semibold">Difficulté</label>
                         <select th:field="*{difficulty}" id="difficulty"
                                 class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2.5 focus:border-primary focus:outline-none">
-                            <option th:each="d : ${difficulties}" th:value="${d}" th:text="${d.libelle}"></option>
+                            <option th:each="d : ${difficulties}" th:value="${d}" th:text="${d.label}"></option>
                         </select>
                     </div>
 
@@ -142,7 +142,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Carte 2 : Ingrédients (1-N)                                   -->
+        <!-- Card 2: ingredients (1-N)                                    -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <div class="mb-4 flex items-center justify-between">
@@ -236,7 +236,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Carte 3 : Étapes (1-N ordonné)                                -->
+        <!-- Card 3: steps (ordered 1-N)                                  -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <div class="mb-5 flex items-center justify-between">
@@ -305,7 +305,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Carte 4 : Ustensiles (N-N)                                    -->
+        <!-- Card 4: utensils (N-N)                                       -->
         <!-- ============================================================ -->
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand">
             <h2 class="mb-1 text-xl font-bold">Ustensiles nécessaires</h2>
@@ -324,7 +324,7 @@
         </section>
 
         <!-- ============================================================ -->
-        <!-- Actions principales                                           -->
+        <!-- Main actions                                                  -->
         <!-- ============================================================ -->
         <footer class="flex flex-col items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-sand sm:flex-row">
             <div id="deleteActionSlot"></div>
@@ -339,8 +339,8 @@
         </footer>
     </form>
 
-    <!-- Formulaire de suppression séparé (hors du formulaire principal) -->
-    <form th:if="${edition}" th:action="@{/recipes/{id}/delete(id=${recipeForm.id})}" method="post" id="deleteRecipeForm" class="mt-4 text-left">
+    <!-- Separate delete form (a form cannot be nested in another one) -->
+    <form th:if="${editMode}" th:action="@{/recipes/{id}/delete(id=${recipeForm.id})}" method="post" id="deleteRecipeForm" class="mt-4 text-left">
         <button type="submit" onclick="return confirm('Supprimer cette recette ? Cette action est définitive.');"
                 class="rounded-xl px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50">
             Supprimer la recette

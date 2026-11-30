@@ -48,12 +48,11 @@ public class PriceService {
                     p.getIngredient() != null
                     && line.getIngredient() != null
                     && p.getIngredient().getId().equals(line.getIngredient().getId())
-                    && p.getQuantity() >= line.quantityFor(servings));
+                    && (p.getQuantity() == null || p.getQuantity() >= line.quantityFor(servings)));
             if (!inPantry) total = total.add(lineCost(line, servings));
         }
         return total.setScale(2, RoundingMode.HALF_UP);
     }
-    // version 2 of the 2 following functions
     public BigDecimal missingCost(Recipe recipe, Map<Long, PantryItem> pantry, int servings) {
         if (recipe == null || recipe.getIngredients() == null) return BigDecimal.ZERO;
         BigDecimal total = BigDecimal.ZERO;
@@ -84,7 +83,7 @@ public class PriceService {
         Unit lineUnit = line.getUnit();
         Unit refUnit = ing.getReferenceUnit();
         
-        // Si l'unité manque, on suppose que la quantité est déjà à l'unité de base
+        // No unit on the line: the quantity is taken as already in the reference unit
         if (lineUnit == null) {
             return ing.getPricePerUnit().multiply(BigDecimal.valueOf(qty));
         }
@@ -96,7 +95,8 @@ public class PriceService {
     private double toBaseCompatible(double qty, Unit lineUnit, Unit refUnit) {
         if (refUnit == null) return lineUnit.toBase(qty);
         if (sameFamily(lineUnit, refUnit)) return lineUnit.toBase(qty);
-        return qty; // fallback silencieux
+        // Units that cannot be converted (e.g. pieces and grams): the raw quantity is used
+        return qty;
     }
 
     private boolean sameFamily(Unit a, Unit b) {

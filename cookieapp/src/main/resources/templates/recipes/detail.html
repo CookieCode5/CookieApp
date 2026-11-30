@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${recipe.title})}"></head>
 <body class="bg-cream font-sans text-dark">
-<header th:replace="~{fragments/header :: header('recettes')}"></header>
+<header th:replace="~{fragments/header :: header('recipes')}"></header>
 
 <main class="mx-auto max-w-5xl space-y-10 px-4 py-10">
   <section class="grid gap-8 md:grid-cols-2">
@@ -23,7 +23,7 @@
            th:text="${recipe.author.username}">Auteur</a></p>
       <ul class="mt-4 flex flex-wrap gap-2 text-sm">
         <li class="rounded-full bg-sand px-3 py-1">⏱ <span th:text="${recipe.totalTime()}"></span> min</li>
-        <li th:if="${recipe.difficulty != null}" class="rounded-full bg-sand px-3 py-1" th:text="${recipe.difficulty.libelle}"></li>
+        <li th:if="${recipe.difficulty != null}" class="rounded-full bg-sand px-3 py-1" th:text="${recipe.difficulty.label}"></li>
         <li class="rounded-full bg-sand px-3 py-1"><span th:text="${recipe.baseServings}"></span> pers.</li>
       </ul>
       <div th:unless="${#sets.isEmpty(recipe.allergens())}" class="mt-4 text-sm">

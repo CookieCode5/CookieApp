@@ -384,8 +384,8 @@ public class DataSeeder implements CommandLineRunner {
         workshops.save(workshop(organizer, all.get(3), "Tarte aux fraises entre amis"));
     }
 
-    // ================= Reviews (fills the "Top de la semaine") =================
-    // Through ReviewService.rate so averageRating and reviewCount are recomputed (RG-A2)
+    // ================= Reviews (fill the "top of the week" of the home page) =================
+    // Through ReviewService.rate so averageRating and reviewCount are recomputed
     private void seedReviews() {
         Long premium = users.findByEmail("premium@mail.com").orElseThrow().getId();
         Long admin = users.findByEmail("admin@mail.com").orElseThrow().getId();
