@@ -30,7 +30,8 @@ public class SearchService {
     private final PantryItemRepository pantryRepo;
     private final PriceService priceService;
 
-    public SearchService(RecipeRepository recipeRepo, PantryItemRepository pantryRepo, PriceService priceService) {
+    public SearchService(RecipeRepository recipeRepo, PantryItemRepository pantryRepo,
+                         PriceService priceService) {
         this.recipeRepo = recipeRepo;
         this.pantryRepo = pantryRepo;
         this.priceService = priceService;
@@ -39,7 +40,8 @@ public class SearchService {
     /** All recipes ranked by score (best first). */
     @Transactional(readOnly = true)
     public List<FeasibilityResult> search(User user, int servings, Integer maxTime,
-                                        String diet, Category category, Set<Long> excludedAllergenIds) {
+                                          String diet, Category category,
+                                          Set<Long> excludedAllergenIds) {
 
         boolean vegan = "VEGAN".equals(diet);
         boolean vegetarian = vegan || "VEGETARIAN".equals(diet);
@@ -48,28 +50,22 @@ public class SearchService {
         Map<Long, PantryItem> pantry = pantryRepo.findByUser(user).stream()
                 .collect(Collectors.toMap(p -> p.getIngredient().getId(), p -> p, (a, b) -> a));
 
-       return recipeRepo.findCandidates(maxTime, vegetarian, vegan).stream()
-            // 1. drop recipes touching an excluded allergen
-            .filter(r -> r.allergens().stream().noneMatch(a -> excluded.contains(a.getId())))
-            // 1b. category filter (null = all categories)
-            .filter(r -> category == null || r.getCategory() == category)
-            // 2. evaluate
-            .map(r -> evaluate(r, pantry, user.getUtensils(), servings))
-            // 3. keep score >= 0.7 and no missing non-common utensil
-            .filter(res -> res.score() >= 0.7)
-            .filter(res -> res.missingUtensils().stream().allMatch(Utensil::isCommon))
-            // 4. best score first, then cheapest complement
-            .sorted(Comparator.comparingDouble(FeasibilityResult::score).reversed()
-                    .thenComparing(FeasibilityResult::complementCost))
-            .toList();
+        return recipeRepo.findCandidates(maxTime, vegetarian, vegan).stream()
+                .filter(r -> r.allergens().stream().noneMatch(a -> excluded.contains(a.getId())))
+                .filter(r -> category == null || r.getCategory() == category)
+                .map(r -> evaluate(r, pantry, user.getUtensils(), servings))
+                .filter(res -> res.score() >= 0.7)
+                .filter(res -> res.missingUtensils().stream().allMatch(Utensil::isCommon))
+                .sorted(Comparator.comparingDouble(FeasibilityResult::score).reversed()
+                        .thenComparing(FeasibilityResult::complementCost))
+                .toList();
     }
 
     /** Computes the feasibility of one recipe. Visible for tests. */
     public FeasibilityResult evaluate(Recipe recipe, Map<Long, PantryItem> pantry,
-                                    Set<Utensil> userUtensils, int servings) {
+                                      Set<Utensil> userUtensils, int servings) {
         List<Ingredient> missing = new ArrayList<>();
-        BigDecimal cost = priceService.missingCost(recipe, pantry, servings);
-        BigDecimal perPerson = priceService.costPerServing(recipe, servings);
+        List<RecipeIngredient> missingLines = new ArrayList<>();
         int required = 0;
         int covered = 0;
 
@@ -80,6 +76,7 @@ public class SearchService {
                 covered++;
             } else {
                 missing.add(line.getIngredient());
+                missingLines.add(line);
             }
         }
 
@@ -87,18 +84,21 @@ public class SearchService {
                 .filter(u -> !userUtensils.contains(u))
                 .toList();
 
+        BigDecimal cost = priceService.costOfLines(missingLines, servings);
+        BigDecimal perPerson = priceService.costPerServing(recipe, servings);
         double score = required == 0 ? 1.0 : (double) covered / required;
-        return new FeasibilityResult(recipe, score, missing, missingUtensils, cost, perPerson);    }
 
+        return new FeasibilityResult(recipe, score, missing, missingUtensils, cost, perPerson);
+    }
 
     private boolean isCovered(RecipeIngredient line, PantryItem item, int servings) {
         if (item == null) return false;
-        if (item.getQuantity() == null) return true;           // empty quantity = "I have it"
+        if (item.getQuantity() == null) return true;
 
         Unit have = item.getUnit();
         Unit need = line.getUnit();
         if (have == null || need == null || family(have) != family(need)) {
-            return true;                                        // not comparable: trust the user
+            return true;
         }
         double needed = need.toBase(line.quantityFor(servings));
         double owned = have.toBase(item.getQuantity());
