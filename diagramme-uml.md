@@ -42,13 +42,12 @@ class User {
   password_hash : VARCHAR
   role : VARCHAR «Role»
   registration_date : DATE
-  +isPremium() boolean
 }
 class Subscription {
   <<Entity>>
   id : BIGINT «PK»
   user_id : BIGINT «FK» «UK»
-  type : VARCHAR «SubscriptionType»
+  sub_type : VARCHAR «SubscriptionType»
   start_date : DATE
   end_date : DATE
   daily_searches : INT
@@ -91,7 +90,7 @@ class Step {
 class Ingredient {
   <<Entity>>
   id : BIGINT «PK»
-  name : VARCHAR «UK»
+  name : VARCHAR
   reference_unit : VARCHAR «Unit»
   price_per_unit : DECIMAL
   aisle : VARCHAR «Aisle»
@@ -103,6 +102,7 @@ class RecipeIngredient {
   ingredient_id : BIGINT «FK»
   quantity : DOUBLE
   unit : VARCHAR «Unit»
+  note : VARCHAR
   optional : BOOLEAN
   +quantityFor(int servings) double
 }
@@ -222,7 +222,6 @@ class Aisle {
 
 | Méthode | Classe | Rôle |
 | --- | --- | --- |
-| `isPremium()` | User | Vrai si l'abonnement est `PREMIUM` et actif : décide l'accès aux recettes `premium`. |
 | `isActive()` | Subscription | Vrai entre `start_date` et `end_date` (ou sans `end_date` pour `FREE`). |
 | `canStartSearch()` | Subscription | Premium actif → toujours ; `FREE` → moins de 3 recherches Frigo aujourd'hui (`daily_searches`, remis à 0 quand `last_search_date` change). |
 | `totalTime()` | Recipe | `preparation_time + cooking_time`, calculé pour ne jamais être incohérent. |
@@ -261,49 +260,58 @@ classDiagram
         +register(RegisterDTO) User
         +authenticate(String email, String password) User
         +toPublicUser(User) PublicUser
-        +updateUtensils(User, Set~Long~ utensilIds)
+        +findById(Long) User
         +updateAllergies(User, Set~Long~ allergenIds)
+        +updateUtensils(User, Set~Long~ utensilIds)
         +toggleFavorite(User, Long recipeId) boolean
+        +isFavorite(User, Long recipeId) boolean
         +favoriteRecipes(User) List~Recipe~
         +myRecipes(User) List~Recipe~
     }
     class SubscriptionService {
         +createFree(User) Subscription
-        +checkFridgeSearch(User)
-        +upgradeToPremium(User, int months)
+        +isPremium(User) boolean
+        +upgradeToPremium(User, int months) Subscription
         +canView(User, Recipe) boolean
+        +checkFridgeSearch(User) boolean
     }
     class RecipeService {
-        +create(RecipeForm, MultipartFile image, User) Recipe
-        +update(Long, RecipeForm, User) Recipe
-        +delete(Long, User)
-        +search(RecipeSearchCriteria) List~Recipe~
+        +latest(int n, String filter) List~Recipe~
+        +search(String q, Category, Boolean vegetarian, Integer maxTime, String sort) List~Recipe~
         +findById(Long) Recipe
-        +latest(int n) List~Recipe~
+        +saveForm(RecipeForm, User author, String imageUrl) Recipe
+        +toForm(Recipe) RecipeForm
+        +canEdit(Recipe, PublicUser) boolean
+        +createFromDto(RecipeDTO) Recipe
+        +updateFromDto(Long, RecipeDTO) Recipe
+        +deleteById(Long)
     }
     class ReviewService {
-        +rate(User, Long recipeId, int rating, String comment) Review
-        +delete(Long reviewId, User)
+        +rate(Long userId, Long recipeId, int rating, String comment) Review
+        +delete(Long reviewId, PublicUser)
         +refreshAverage(Recipe)
-        +starDistribution(Recipe) Map~Integer, Long~
+        +forRecipe(Long recipeId) List~Review~
+        +starDistribution(Long recipeId) Map~Integer, Long~
         +topOfTheWeek(int n) List~Recipe~
     }
     class PantryService {
         +setFromFridge(User, Set~Long~ ingredientIds, Set~Long~ utensilIds)
         +checkedIngredientIds(User) Set~Long~
         +myPantry(User) List~PantryItem~
-        +allIngredients() List~Ingredient~
         +addItem(User, Long ingredientId, Double quantity, LocalDate expirationDate) PantryItem
         +removeItem(Long itemId, User)
     }
     class SearchService {
-        +feasibleRecipes(User, FridgeCriteria) List~FeasibilityResult~
-        -isCovered(RecipeIngredient, List~PantryItem~ pantry) boolean
+        +search(User, int servings, Integer maxTime, String diet, Category, Set~Long~ excludedAllergenIds) List~FeasibilityResult~
+        +evaluate(Recipe, Map pantry, Set~Utensil~, int servings) FeasibilityResult
     }
     class PriceService {
         +recipeCost(Recipe, int servings) BigDecimal
+        +costPerServing(Recipe) BigDecimal
         +costPerServing(Recipe, int servings) BigDecimal
-        +missingCost(Recipe, List~PantryItem~ pantry, int servings) BigDecimal
+        +missingCost(Recipe, int servings, Long userId) BigDecimal
+        +missingCost(Recipe, Map pantry, int servings) BigDecimal
+        +costOfLines(List~RecipeIngredient~, int servings) BigDecimal
     }
     class WorkshopService {
         +create(WorkshopForm, Long organizerId) Workshop
@@ -313,6 +321,12 @@ classDiagram
         +leave(Long workshopId, Long userId)
         +delete(Long workshopId, Long userId)
         +plan(Workshop) CookingPlan
+    }
+    class ProfileService {
+        +publicProfile(Long userId) PublicProfile
+    }
+    class FileStorageService {
+        +store(MultipartFile) String
     }
 
     class RegisterDTO {
@@ -331,6 +345,7 @@ classDiagram
     class RecipeForm {
         String title
         String description
+        Category category
         Difficulty difficulty
         int baseServings
         int preparationTime
@@ -338,35 +353,41 @@ classDiagram
         boolean vegetarian
         boolean vegan
         boolean premium
+        MultipartFile imageFile
         List~IngredientLineForm~ ingredients
         List~StepForm~ steps
         Set~Long~ utensilIds
-    }
-    class FridgeCriteria {
-        Set~Long~ ingredientIds
-        Set~Long~ utensilIds
-        int servings
-        int maxTime
-        boolean vegetarian
-        boolean vegan
-        Set~Long~ excludedAllergenIds
-    }
-    class FeasibilityResult {
-        Recipe recipe
-        double score
-        List~String~ missingIngredients
-        List~String~ missingUtensils
-        BigDecimal missingCost
-        BigDecimal costPerServing
     }
     class RecipeDTO {
         Long id
         String title
         String description
         Long authorId
-        Set~Long~ utensilIds
+        Category category
+        Difficulty difficulty
         List~IngredientLineForm~ ingredients
         List~StepForm~ steps
+        Set~Long~ utensilIds
+    }
+    class FeasibilityResult {
+        <<record>>
+        Recipe recipe
+        double score
+        List~Ingredient~ missingIngredients
+        List~Utensil~ missingUtensils
+        BigDecimal complementCost
+    }
+    class CookingPlan {
+        <<record>>
+        List~CookTasks~ cooks
+        int soloMinutes
+        int groupMinutes
+    }
+    class PublicProfile {
+        <<record>>
+        Long id
+        String username
+        boolean premium
     }
 
     UserService ..> SubscriptionService : crée l'abonnement
@@ -374,11 +395,11 @@ classDiagram
     UserService ..> PublicUser
     RecipeService ..> RecipeForm
     RecipeService ..> RecipeDTO
-    SearchService ..> PriceService
-    SearchService ..> FridgeCriteria
+    RecipeService ..> PriceService
     SearchService ..> FeasibilityResult
-    ReviewService ..> RecipeService
-    WorkshopService ..> RecipeService
+    WorkshopService ..> CookingPlan
+    ProfileService ..> PublicProfile
+    ProfileService ..> SubscriptionService
 ```
 
 ## 3. Architecture MVC : controllers, services, repositories
@@ -404,6 +425,7 @@ classDiagram
     }
     class ReviewController {
         +POST /recipes/id/reviews
+        +POST /recipes/id/reviews/reviewId/delete
     }
     class FridgeController {
         +GET/POST /fridge
@@ -420,6 +442,9 @@ classDiagram
         +POST /account/favorites/id/remove
         +GET /offers
         +POST /offers/premium
+    }
+    class UserController {
+        +GET /users/id
     }
     class WorkshopController {
         +GET /workshops
@@ -457,24 +482,29 @@ classDiagram
     class SearchService
     class PriceService
     class WorkshopService
+    class ProfileService
+    class FileStorageService
 
     class UserRepository {
         <<JpaRepository>>
         +findByEmail(String) Optional~User~
+        +findByUsername(String) Optional~User~
         +existsByEmail(String) boolean
         +existsByUsername(String) boolean
     }
     class RecipeRepository {
         <<JpaRepository>>
         +findAllByOrderByCreatedAtDesc() List~Recipe~
-        +findByTitleContainingIgnoreCase(String) List~Recipe~
-        +findCandidates(int maxTime, boolean vegetarian, boolean vegan) List~Recipe~
+        +findByAuthorIdOrderByCreatedAtDesc(Long) List~Recipe~
+        +search(q, category, vegetarian, maxTime, sort) List~Recipe~
+        +findCandidates(Integer maxTime, boolean vegetarian, boolean vegan) List~Recipe~
     }
     class ReviewRepository {
         <<JpaRepository>>
-        +findByAuthorAndRecipe(User, Recipe) Optional~Review~
+        +findByUserIdAndRecipeId(Long, Long) Optional~Review~
         +averageForRecipe(Long recipeId) Double
-        +topSince(LocalDateTime since) List~Recipe~
+        +countByRating(Long recipeId) List
+        +topRecipeIdsSince(LocalDateTime, Pageable) List~Long~
     }
     class PantryItemRepository {
         <<JpaRepository>>
@@ -484,6 +514,11 @@ classDiagram
         <<JpaRepository>>
         +findByMember(Long userId) List~Workshop~
         +findByInviteCode(String) Optional~Workshop~
+        +deleteByRecipeId(Long)
+    }
+    class SubscriptionRepository {
+        <<JpaRepository>>
+        +findByUser(User) Optional~Subscription~
     }
     class IngredientRepository {
         <<JpaRepository>>
@@ -494,47 +529,58 @@ classDiagram
     class AllergenRepository {
         <<JpaRepository>>
     }
-    class SubscriptionRepository {
-        <<JpaRepository>>
-    }
 
     HomeController --> RecipeService
     HomeController --> ReviewService
     AuthController --> UserService
     RecipeController --> RecipeService
-    RecipeController --> PriceService
     RecipeController --> ReviewService
+    RecipeController --> UserService
+    RecipeController --> FileStorageService
     ReviewController --> ReviewService
-    ReviewController --> UserService
     FridgeController --> SubscriptionService
     FridgeController --> PantryService
     FridgeController --> SearchService
     AccountController --> UserService
-    AccountController --> PantryService
     AccountController --> SubscriptionService
-    PremiumRecipeInterceptor --> SubscriptionService
+    AccountController --> PantryService
+    UserController --> ProfileService
     WorkshopController --> WorkshopService
+    WorkshopController --> RecipeService
     AdminController --> IngredientRepository
     AdminController --> UtensilRepository
     AdminController --> AllergenRepository
     RecipeApiController --> RecipeService
+    PremiumRecipeInterceptor --> SubscriptionService
 
     UserService --> UserRepository
-    UserService --> UtensilRepository
     UserService --> AllergenRepository
+    UserService --> UtensilRepository
+    UserService --> RecipeRepository
     SubscriptionService --> SubscriptionRepository
     RecipeService --> RecipeRepository
     RecipeService --> IngredientRepository
     RecipeService --> UtensilRepository
+    RecipeService --> WorkshopRepository
+    RecipeService --> PriceService
     ReviewService --> ReviewRepository
+    ReviewService --> RecipeRepository
+    ReviewService --> UserRepository
     PantryService --> PantryItemRepository
     PantryService --> IngredientRepository
     SearchService --> RecipeRepository
     SearchService --> PantryItemRepository
+    SearchService --> PriceService
+    PriceService --> PantryItemRepository
     WorkshopService --> WorkshopRepository
+    WorkshopService --> RecipeRepository
+    WorkshopService --> UserRepository
+    ProfileService --> UserRepository
+    ProfileService --> RecipeRepository
+    ProfileService --> ReviewRepository
 ```
 
-Chaque controller renvoie une vue Thymeleaf (sauf `RecipeApiController`, qui renvoie du JSON). `LoginInterceptor` protège `/fridge`, `/account/**`, `/offers/**`, `/recipes/new`, `/recipes/*/edit`, `/workshops` et `/workshops/**`, `/admin/**` (rôle `ADMIN`). `PremiumRecipeInterceptor` protège la fiche `/recipes/{id}` d'une recette premium : un visiteur est envoyé vers `/login`, un compte FREE vers `/offers` (`SubscriptionService.canView`).
+Chaque controller renvoie une vue Thymeleaf (sauf `RecipeApiController`, qui renvoie du JSON). `LoginInterceptor` protège `/fridge`, `/account/**`, `/offers/**`, `/recipes/new`, `/recipes/*/edit`, `/recipes/*/delete`, `/recipes/*/reviews`, `/recipes/*/favorite`, `/workshops` et `/workshops/**`, `/admin/**` (rôle `ADMIN`). `PremiumRecipeInterceptor` protège la fiche `/recipes/{id}` d'une recette premium : un visiteur est envoyé vers `/login`, un compte FREE vers `/offers` (`SubscriptionService.canView`).
 
 ## 4. Séquence « Inscription »
 
@@ -585,13 +631,13 @@ sequenceDiagram
     alt identifiants invalides
         PE-->>US: false
         US-->>C: BusinessException
-        C-->>U: redirect:/login + « Email ou mot de passe incorrect »
+        C-->>U: auth/login.html + « Email ou mot de passe incorrect »
     else identifiants valides
         PE-->>US: true
         US-->>C: User
         C->>US: toPublicUser(user)
         C->>S: setAttribute("user", publicUser)
-        C-->>U: redirect:/
+        C-->>U: redirect vers la page demandée, sinon /
     end
     U->>I: GET /fridge
     I->>S: getAttribute("user")
@@ -608,19 +654,19 @@ sequenceDiagram
 sequenceDiagram
     actor U as Utilisateur connecté
     participant C as RecipeController
+    participant FS as FileStorageService
     participant RS as RecipeService
     participant IR as IngredientRepository
     participant UtR as UtensilRepository
     participant RR as RecipeRepository
 
     U->>C: GET /recipes/new
-    C->>IR: findAll()
-    C->>UtR: findAll()
     C-->>U: recipes/form.html (ingrédients, ustensiles, catégories)
     Note right of U: remplit lignes, étapes<br/>et ustensiles
     U->>C: POST /recipes/new (RecipeForm + image)
-    C->>RS: create(form, image, author)
-    RS->>RS: enregistre l'image dans uploads/ et garde imageUrl
+    C->>FS: store(imageFile)
+    FS-->>C: imageUrl (fichier dans uploads/)
+    C->>RS: saveForm(form, author, imageUrl)
     loop pour chaque IngredientLineForm
         RS->>IR: findById(ingredientId)
         RS->>RS: new RecipeIngredient(quantity, unit) liée à la recette (1-N)
@@ -633,7 +679,7 @@ sequenceDiagram
     RS->>RR: save(recipe) (cascade vers steps et ingredients)
     RR-->>RS: Recipe
     RS-->>C: Recipe
-    C-->>U: redirect:/recipes/{id} + message flash
+    C-->>U: redirect:/recipes/{id} + « Recette créée ! »
 ```
 
 ## 7. Séquence « Frigo Magique »
@@ -646,26 +692,26 @@ sequenceDiagram
     participant PS as PantryService
     participant SE as SearchService
     participant RR as RecipeRepository
-    participant PR as PriceService
 
-    U->>C: POST /fridge (ingrédients cochés, ustensiles, servings=2, maxTime=30, régime, allergènes)
+    U->>C: POST /fridge (ingrédients et ustensiles cochés, portions, temps, régime, allergènes)
     C->>SS: checkFridgeSearch(user)
-    alt FREE et 3 recherches déjà faites aujourd'hui
-        SS-->>C: BusinessException
-        C-->>U: redirect:/offers + message flash
+    alt compte FREE et 3 recherches déjà faites aujourd'hui
+        SS-->>C: false
+        C-->>U: redirect:/offers + « limite de 3 recherches par jour »
     else autorisé
-        C->>PS: setFromFridge(user, ingredientIds)
-        C->>SE: feasibleRecipes(user, criteria)
+        SS-->>C: true (la recherche est comptée)
+        C->>PS: setFromFridge(user, ingredientIds, utensilIds)
+        C-->>U: redirect:/fridge (avec les critères)
+        U->>C: GET /fridge
+        C->>PS: checkedIngredientIds(user)
+        C->>SE: search(user, servings, maxTime, diet, category, excludedAllergenIds)
         SE->>RR: findCandidates(maxTime, vegetarian, vegan)
         RR-->>SE: List de Recipe
         loop pour chaque recette
-            SE->>SE: allergènes de la recette ∩ allergies exclues → écartée
-            SE->>SE: ingrédients couverts et score
-            SE->>SE: ustensiles manquants
-            SE->>PR: missingCost(recipe, pantry, servings)
-            PR-->>SE: BigDecimal
+            SE->>SE: écarte la recette si elle contient un allergène exclu
+            SE->>SE: evaluate : ingrédients couverts, score, ustensiles manquants, coût du complément
         end
-        SE->>SE: garder score >= 0,7 puis trier
+        SE->>SE: garde score >= 0,7 puis trie (score, puis coût)
         SE-->>C: List de FeasibilityResult
         C-->>U: fridge.html : « 100 % de vos ingrédients », « Manque 1 ingrédient (+0,80 €) »
     end
@@ -678,19 +724,19 @@ sequenceDiagram
     actor U as Utilisateur connecté
     participant C as ReviewController
     participant RV as ReviewService
-    participant RS as RecipeService
+    participant RR as RecipeRepository
     participant RVR as ReviewRepository
 
     U->>C: POST /recipes/{id}/reviews (rating=5, comment)
-    C->>RV: rate(user, id, 5, comment)
-    RV->>RS: findById(id)
-    RS-->>RV: Recipe
+    C->>RV: rate(userId, id, 5, comment)
+    RV->>RR: findById(id)
+    RR-->>RV: Recipe
     alt l'utilisateur est l'auteur de la recette
-        RV-->>C: BusinessException « Vous ne pouvez pas noter votre recette »
+        RV-->>C: BusinessException « Vous ne pouvez pas noter votre propre recette. »
     else rating hors de 1 à 5
         RV-->>C: BusinessException
     else cas normal
-        RV->>RVR: findByAuthorAndRecipe(user, recipe)
+        RV->>RVR: findByUserIdAndRecipeId(userId, id)
         alt avis déjà existant
             RVR-->>RV: Review
             RV->>RV: remplace rating et comment
@@ -702,7 +748,7 @@ sequenceDiagram
         RV->>RV: refreshAverage(recipe)
         RV-->>C: Review
     end
-    C-->>U: redirect:/recipes/{id} + message flash
+    C-->>U: redirect:/recipes/{id}#reviews + message flash
 ```
 
 ## 9. Séquence « Rejoindre un atelier par son lien d'invitation »
@@ -734,13 +780,15 @@ sequenceDiagram
     end
 ```
 
-## 10. Séquence « API REST : créer une recette depuis Bruno »
+## 10. Séquence « API REST : créer et supprimer une recette depuis Bruno »
 
 ```mermaid
 sequenceDiagram
     actor B as Bruno (client HTTP)
     participant A as RecipeApiController
     participant RS as RecipeService
+    participant UR as UserRepository
+    participant WR as WorkshopRepository
     participant RR as RecipeRepository
 
     B->>A: POST /api/v1/recipes (JSON RecipeDTO)
@@ -748,17 +796,22 @@ sequenceDiagram
     alt JSON invalide
         A-->>B: 400 Bad Request + messages de validation
     else valide
-        A->>RS: create(dto)
+        A->>RS: createFromDto(dto)
+        RS->>UR: findById(authorId)
         RS->>RR: save(recipe)
         RR-->>RS: Recipe
         RS-->>A: Recipe
         A-->>B: 201 Created + RecipeDTO
     end
     B->>A: DELETE /api/v1/recipes/42
-    A->>RS: delete(42)
+    A->>RS: deleteById(42)
     alt recette introuvable
+        RS-->>A: 404
         A-->>B: 404 Not Found
     else supprimée
+        RS->>RS: retire la recette des favoris (N-N)
+        RS->>WR: deleteByRecipeId(42)
+        RS->>RR: delete(recipe)
         A-->>B: 204 No Content
     end
 ```
