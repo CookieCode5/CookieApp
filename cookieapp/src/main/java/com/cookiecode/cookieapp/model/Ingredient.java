@@ -29,7 +29,7 @@ public class Ingredient {
 
     private String name;
     @Enumerated(EnumType.STRING) private Unit referenceUnit;
-    @Column(precision = 10, scale = 2) private BigDecimal pricePerUnit;
+    @Column(precision = 12, scale = 6) private BigDecimal pricePerUnit;
     @Enumerated(EnumType.STRING) private Aisle aisle;
 
     @ManyToMany
