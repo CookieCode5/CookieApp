@@ -10,8 +10,10 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Component("price")
 public class PriceService {
@@ -37,22 +39,27 @@ public class PriceService {
         return recipeCost(recipe, s).divide(BigDecimal.valueOf(s), 2, RoundingMode.HALF_UP);
     }
 
+    public BigDecimal costPerServing(Recipe recipe, int servings) {
+        if (recipe == null || servings <= 0) return BigDecimal.ZERO;
+        return recipeCost(recipe, servings)
+                .divide(BigDecimal.valueOf(servings), 2, RoundingMode.HALF_UP);
+    }
+
+    /** Used by the recipe detail page: loads the user's fridge, then applies the single rule. */
     public BigDecimal missingCost(Recipe recipe, int servings, Long userId) {
         if (recipe == null || recipe.getIngredients() == null) return BigDecimal.ZERO;
-        List<PantryItem> pantry = pantryItemRepository.findAll().stream()
-                .filter(p -> p.getUser() != null && p.getUser().getId() == userId)
-                .toList();
-        BigDecimal total = BigDecimal.ZERO;
-        for (RecipeIngredient line : recipe.getIngredients()) {
-            boolean inPantry = pantry.stream().anyMatch(p ->
-                    p.getIngredient() != null
-                    && line.getIngredient() != null
-                    && p.getIngredient().getId().equals(line.getIngredient().getId())
-                    && (p.getQuantity() == null || p.getQuantity() >= line.quantityFor(servings)));
-            if (!inPantry) total = total.add(lineCost(line, servings));
+
+        Map<Long, PantryItem> pantry = new HashMap<>();
+        for (PantryItem p : pantryItemRepository.findAll()) {
+            if (p.getUser() != null && Objects.equals(p.getUser().getId(), userId)
+                    && p.getIngredient() != null) {
+                pantry.putIfAbsent(p.getIngredient().getId(), p);
+            }
         }
-        return total.setScale(2, RoundingMode.HALF_UP);
+        return missingCost(recipe, pantry, servings);
     }
+
+    /** Single rule: no quantity on a ticked item = "I have it". */
     public BigDecimal missingCost(Recipe recipe, Map<Long, PantryItem> pantry, int servings) {
         if (recipe == null || recipe.getIngredients() == null) return BigDecimal.ZERO;
         BigDecimal total = BigDecimal.ZERO;
@@ -66,23 +73,25 @@ public class PriceService {
         return total.setScale(2, RoundingMode.HALF_UP);
     }
 
-    public BigDecimal costPerServing(Recipe recipe, int servings) {
-        if (recipe == null || servings <= 0) return BigDecimal.ZERO;
-        return recipeCost(recipe, servings)
-                .divide(BigDecimal.valueOf(servings), 2, RoundingMode.HALF_UP);
+    public BigDecimal costOfLines(List<RecipeIngredient> lines, int servings) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (RecipeIngredient line : lines) {
+            total = total.add(lineCost(line, servings));
+        }
+        return total.setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal lineCost(RecipeIngredient line, int servings) {
         if (line == null) return BigDecimal.ZERO;
         Ingredient ing = line.getIngredient();
         if (ing == null || ing.getPricePerUnit() == null) return BigDecimal.ZERO;
-        
+
         double qty = line.quantityFor(servings);
         if (qty <= 0) return BigDecimal.ZERO;
 
         Unit lineUnit = line.getUnit();
         Unit refUnit = ing.getReferenceUnit();
-        
+
         // No unit on the line: the quantity is taken as already in the reference unit
         if (lineUnit == null) {
             return ing.getPricePerUnit().multiply(BigDecimal.valueOf(qty));
@@ -109,13 +118,5 @@ public class PriceService {
             case ML, CL, L -> "volume";
             case PIECE, TEASPOON, TABLESPOON -> "piece";
         };
-    }
-
-    public BigDecimal costOfLines(List<RecipeIngredient> lines, int servings) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (RecipeIngredient line : lines) {
-            total = total.add(lineCost(line, servings));
-        }
-        return total.setScale(2, RoundingMode.HALF_UP);
     }
 }
