@@ -87,7 +87,7 @@ public class ReviewService {
         return reviewRepository.findByUserIdAndRecipeId(userId, recipeId);
     }
 
-    // 5 → 1 stars, with 0 for the missing ones (step 4)
+    // 5 → 1 stars, with 0 for the missing ones
     @Transactional(readOnly = true)
     public Map<Integer, Long> starDistribution(Long recipeId) {
         Map<Integer, Long> stars = new LinkedHashMap<>();

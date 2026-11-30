@@ -90,7 +90,7 @@ public class RecipeService {
         return getById(id);
     }
 
-    /** Feature 5 — search by title + filters (category / vegetarian / maxTime) + sort. */
+    /** Search by title + filters (category / vegetarian / maxTime) + sort. */
     public List<Recipe> search(String q, Category category, Boolean vegetarian, Integer maxTime, String sort) {
         String query = (q == null || q.isBlank()) ? null : q.trim();
         String order = (sort == null || sort.isBlank()) ? "recent" : sort;
@@ -98,7 +98,7 @@ public class RecipeService {
     }
 
     // ------------------------------------------------------------------
-    // PRICE (Feature 4) — thin delegates, so the controller and Thymeleaf
+    // PRICE — thin delegates, so the controller and Thymeleaf
     // can call either the service or the @price bean.
     // ------------------------------------------------------------------
 
@@ -205,7 +205,7 @@ public class RecipeService {
     }
 
     // ------------------------------------------------------------------
-    // WRITE — form path (web: create + edit, Feature 1 / 2 / 3)
+    // WRITE — form path (web: create + edit)
     // ------------------------------------------------------------------
 
     /**
@@ -290,7 +290,7 @@ public class RecipeService {
     }
 
     // ------------------------------------------------------------------
-    // AUTHORIZATION helper (Feature 3 — author or ADMIN only)
+    // AUTHORIZATION helper (author or ADMIN only)
     // ------------------------------------------------------------------
 
     public boolean canEdit(Recipe recipe, PublicUser me) {
