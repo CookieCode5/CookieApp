@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Administration')}"></head>
+<body class="bg-sand font-sans text-dark">
+
+<header th:replace="~{fragments/header :: header('admin')}"></header>
+
+<main class="mx-auto max-w-6xl px-6 py-12">
+    <div>
+        <p class="text-sm font-semibold uppercase tracking-wide text-primary">Espace administrateur</p>
+        <h1 class="mt-2 text-3xl font-extrabold">Gestion des données</h1>
+        <p class="mt-2 text-dark/70">Gérez les ingrédients, ustensiles et allergènes disponibles dans CookieApp.</p>
+    </div>
+
+    <nav aria-label="Sections d’administration" class="mt-8 flex flex-wrap gap-2">
+        <a th:href="@{/admin/ingredients}" class="rounded-full px-5 py-2 text-sm font-semibold"
+           th:classappend="${activeTab == 'ingredients'} ? 'bg-primary text-cream' : 'bg-white hover:bg-cream'">
+            Ingrédients
+        </a>
+        <a th:href="@{/admin/utensils}" class="rounded-full px-5 py-2 text-sm font-semibold"
+           th:classappend="${activeTab == 'utensils'} ? 'bg-primary text-cream' : 'bg-white hover:bg-cream'">
+            Ustensiles
+        </a>
+        <a th:href="@{/admin/allergens}" class="rounded-full px-5 py-2 text-sm font-semibold"
+           th:classappend="${activeTab == 'allergens'} ? 'bg-primary text-cream' : 'bg-white hover:bg-cream'">
+            Allergènes
+        </a>
+    </nav>
+
+    <section th:if="${activeTab == 'ingredients'}" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="rounded-2xl bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-xl font-bold">Ingrédients</h2>
+                <span class="rounded-full bg-sand px-3 py-1 text-sm font-semibold"
+                      th:text="${#lists.size(ingredients)} + ' au total'">0 au total</span>
+            </div>
+            <p th:if="${#lists.isEmpty(ingredients)}" class="mt-5 text-sm text-dark/70">Aucun ingrédient pour le moment.</p>
+            <div th:unless="${#lists.isEmpty(ingredients)}" class="mt-4 divide-y divide-sand">
+                <article th:each="ingredient : ${ingredients}" class="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <div class="min-w-0">
+                        <h3 class="font-semibold" th:text="${ingredient.name}">Farine</h3>
+                        <p class="mt-1 text-sm text-dark/70">
+                            <span th:text="${ingredient.aisle}">GROCERY</span>
+                            <span aria-hidden="true"> · </span>
+                            <span th:text="${ingredient.pricePerUnit}">0.00</span>
+                            <span> €/</span><span th:text="${ingredient.referenceUnit}">G</span>
+                        </p>
+                        <p th:if="${!#sets.isEmpty(ingredient.allergens)}" class="mt-1 text-xs text-dark/60">
+                            Allergènes :
+                            <span th:each="allergen, stat : ${ingredient.allergens}">
+                                <span th:text="${allergen.name}">Gluten</span><span th:if="${!stat.last}">, </span>
+                            </span>
+                        </p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-3 text-sm font-semibold">
+                        <a th:href="@{/admin/ingredients(editId=${ingredient.id})}" class="text-primary hover:underline">Modifier</a>
+                        <form th:action="@{/admin/ingredients}" method="post">
+                            <input type="hidden" name="deleteId" th:value="${ingredient.id}">
+                            <button type="submit" class="text-red-700 hover:underline">Supprimer</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <form th:action="@{/admin/ingredients}" th:object="${ingredientForm}" method="post"
+              class="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+            <div>
+                <h2 class="text-xl font-bold" th:text="${ingredientForm.id == null} ? 'Ajouter un ingrédient' : 'Modifier l’ingrédient'">
+                    Ajouter un ingrédient
+                </h2>
+                <p class="mt-1 text-sm text-dark/70">Renseignez ses informations et allergènes.</p>
+            </div>
+            <input type="hidden" th:field="*{id}">
+            <div>
+                <label for="ingredient-name" class="text-sm font-semibold">Nom</label>
+                <input id="ingredient-name" type="text" th:field="*{name}" required
+                       class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label for="ingredient-unit" class="text-sm font-semibold">Unité de référence</label>
+                <select id="ingredient-unit" th:field="*{referenceUnit}" required
+                        class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+                    <option value="">Choisir une unité</option>
+                    <option th:each="unit : ${units}" th:value="${unit}" th:text="${unit}">G</option>
+                </select>
+            </div>
+            <div>
+                <label for="ingredient-price" class="text-sm font-semibold">Prix par unité (€)</label>
+                <input id="ingredient-price" type="number" step="0.000001" min="0" th:field="*{pricePerUnit}" required
+                       class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label for="ingredient-aisle" class="text-sm font-semibold">Rayon</label>
+                <select id="ingredient-aisle" th:field="*{aisle}" required
+                        class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+                    <option value="">Choisir un rayon</option>
+                    <option th:each="aisle : ${aisles}" th:value="${aisle}" th:text="${aisle}">GROCERY</option>
+                </select>
+            </div>
+            <fieldset>
+                <legend class="text-sm font-semibold">Allergènes</legend>
+                <p th:if="${#lists.isEmpty(allergens)}" class="mt-2 text-sm text-dark/60">Aucun allergène enregistré.</p>
+                <div th:unless="${#lists.isEmpty(allergens)}" class="mt-2 grid gap-2">
+                    <label th:each="allergen : ${allergens}" class="inline-flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="allergenIds" th:value="${allergen.id}"
+                               th:checked="${ingredientForm.allergens.contains(allergen)}"
+                               class="h-4 w-4 accent-primary">
+                        <span th:text="${allergen.name}">Gluten</span>
+                    </label>
+                </div>
+            </fieldset>
+            <button type="submit" class="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-cream hover:opacity-90"
+                    th:text="${ingredientForm.id == null} ? 'Ajouter l’ingrédient' : 'Enregistrer les modifications'">
+                Ajouter l’ingrédient
+            </button>
+            <a th:if="${ingredientForm.id != null}" th:href="@{/admin/ingredients}"
+               class="block text-center text-sm font-semibold text-primary hover:underline">Annuler</a>
+        </form>
+    </section>
+
+    <section th:if="${activeTab == 'utensils'}" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="rounded-2xl bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-xl font-bold">Ustensiles</h2>
+                <span class="rounded-full bg-sand px-3 py-1 text-sm font-semibold"
+                      th:text="${#lists.size(utensils)} + ' au total'">0 au total</span>
+            </div>
+            <p th:if="${#lists.isEmpty(utensils)}" class="mt-5 text-sm text-dark/70">Aucun ustensile pour le moment.</p>
+            <div th:unless="${#lists.isEmpty(utensils)}" class="mt-4 divide-y divide-sand">
+                <article th:each="utensil : ${utensils}" class="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <div>
+                        <h3 class="font-semibold" th:text="${utensil.name}">Fouet</h3>
+                        <p class="mt-1 text-sm text-dark/70" th:text="${utensil.common} ? 'Ustensile courant' : 'Ustensile optionnel'">
+                            Ustensile courant
+                        </p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-3 text-sm font-semibold">
+                        <a th:href="@{/admin/utensils(editId=${utensil.id})}" class="text-primary hover:underline">Modifier</a>
+                        <form th:action="@{/admin/utensils}" method="post">
+                            <input type="hidden" name="deleteId" th:value="${utensil.id}">
+                            <button type="submit" class="text-red-700 hover:underline">Supprimer</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <form th:action="@{/admin/utensils}" th:object="${utensilForm}" method="post"
+              class="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+            <div>
+                <h2 class="text-xl font-bold" th:text="${utensilForm.id == null} ? 'Ajouter un ustensile' : 'Modifier l’ustensile'">
+                    Ajouter un ustensile
+                </h2>
+                <p class="mt-1 text-sm text-dark/70">Définissez son nom et son statut.</p>
+            </div>
+            <input type="hidden" th:field="*{id}">
+            <div>
+                <label for="utensil-name" class="text-sm font-semibold">Nom</label>
+                <input id="utensil-name" type="text" th:field="*{name}" required
+                       class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+            </div>
+            <label class="inline-flex items-center gap-2 text-sm">
+                <input type="checkbox" th:field="*{common}" class="h-4 w-4 accent-primary">
+                Ustensile courant
+            </label>
+            <button type="submit" class="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-cream hover:opacity-90"
+                    th:text="${utensilForm.id == null} ? 'Ajouter l’ustensile' : 'Enregistrer les modifications'">
+                Ajouter l’ustensile
+            </button>
+            <a th:if="${utensilForm.id != null}" th:href="@{/admin/utensils}"
+               class="block text-center text-sm font-semibold text-primary hover:underline">Annuler</a>
+        </form>
+    </section>
+
+    <section th:if="${activeTab == 'allergens'}" class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="rounded-2xl bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-xl font-bold">Allergènes</h2>
+                <span class="rounded-full bg-sand px-3 py-1 text-sm font-semibold"
+                      th:text="${#lists.size(allergens)} + ' au total'">0 au total</span>
+            </div>
+            <p th:if="${#lists.isEmpty(allergens)}" class="mt-5 text-sm text-dark/70">Aucun allergène pour le moment.</p>
+            <div th:unless="${#lists.isEmpty(allergens)}" class="mt-4 divide-y divide-sand">
+                <article th:each="allergen : ${allergens}" class="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <h3 class="font-semibold" th:text="${allergen.name}">Gluten</h3>
+                    <div class="flex shrink-0 items-center gap-3 text-sm font-semibold">
+                        <a th:href="@{/admin/allergens(editId=${allergen.id})}" class="text-primary hover:underline">Modifier</a>
+                        <form th:action="@{/admin/allergens}" method="post">
+                            <input type="hidden" name="deleteId" th:value="${allergen.id}">
+                            <button type="submit" class="text-red-700 hover:underline">Supprimer</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <form th:action="@{/admin/allergens}" th:object="${allergenForm}" method="post"
+              class="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+            <div>
+                <h2 class="text-xl font-bold" th:text="${allergenForm.id == 0} ? 'Ajouter un allergène' : 'Modifier l’allergène'">
+                    Ajouter un allergène
+                </h2>
+                <p class="mt-1 text-sm text-dark/70">Ajoutez un allergène à la liste CookieApp.</p>
+            </div>
+            <input type="hidden" th:field="*{id}">
+            <div>
+                <label for="allergen-name" class="text-sm font-semibold">Nom</label>
+                <input id="allergen-name" type="text" th:field="*{name}" required
+                       class="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm">
+            </div>
+            <button type="submit" class="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-cream hover:opacity-90"
+                    th:text="${allergenForm.id == 0} ? 'Ajouter l’allergène' : 'Enregistrer les modifications'">
+                Ajouter l’allergène
+            </button>
+            <a th:if="${allergenForm.id != 0}" th:href="@{/admin/allergens}"
+               class="block text-center text-sm font-semibold text-primary hover:underline">Annuler</a>
+        </form>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

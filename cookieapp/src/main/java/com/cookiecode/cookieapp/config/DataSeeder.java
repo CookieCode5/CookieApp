@@ -55,7 +55,7 @@ public class DataSeeder implements CommandLineRunner {
         seedUsers();
 
         if (recipes.count() > 0) return;   // already seeded
-        User author = users.findAll().get(0);
+        User author = users.findByEmail("admin@mail.com").orElseThrow();
 
         seedIngredients();
         seedUtensils();
