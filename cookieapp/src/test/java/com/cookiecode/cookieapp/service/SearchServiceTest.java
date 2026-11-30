@@ -18,7 +18,8 @@ import com.cookiecode.cookieapp.model.enums.Unit;
 
 public class SearchServiceTest {
 
-    private final SearchService service = new SearchService(null, null);
+    // The repositories are not used by evaluate(); the price is computed for real
+    private final SearchService service = new SearchService(null, null, new PriceService(null));
 
     private Ingredient ingredient(long id, String name) {
         Ingredient i = new Ingredient();
