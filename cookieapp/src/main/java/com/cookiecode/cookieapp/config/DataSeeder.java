@@ -51,7 +51,7 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        seedAllergens();      // before users, which reference allergens
+        seedAllergens();      
         seedUsers();
 
         if (recipes.count() > 0) return;   // already seeded
@@ -66,7 +66,7 @@ public class DataSeeder implements CommandLineRunner {
 
     // ================= Allergens =================
     private void seedAllergens() {
-        if (allergens.count() > 0) {                       // already in DB: just load them
+        if (allergens.count() > 0) {                       
             for (Allergen a : allergens.findAll()) al.put(a.getName(), a);
             return;
         }
